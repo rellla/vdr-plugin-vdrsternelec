@@ -1297,15 +1297,25 @@ bool cUpdater::Fetch(const cReleaseInfo &Release, cFileSource *Source, const std
   cDownloadProgress progress(this);
   std::string err;
   bool copied = false;
+  // the size known from the check: for local sources it is replaced by the
+  // size of the file when it is copied, it may have been replaced since then
+  long long expected = Release.size;
   unlink(part.c_str());
   if (Source && Release.url.compare(0, 8, "file:///") == 0 && link(LocalPath(Release.url).c_str(), part.c_str()) == 0) {
      // local file on the same file system (e.g. rollback): no need to copy
      isyslog_plg("linked %s to %s", LocalPath(Release.url).c_str(), part.c_str());
+     expected = -1;
      copied = true;
      }
   else if (Source) {
      isyslog_plg("copying %s to %s", RedactUrl(Release.url).c_str(), part.c_str());
-     copied = Source->Copy(Release.url, part, &progress, err);
+     long long sourceSize = -1;
+     copied = Source->Copy(Release.url, part, &progress, err, &sourceSize);
+     if (sourceSize >= 0) {
+        if (expected > 0 && sourceSize != expected)
+           isyslog_plg("%s has changed since the check (%lld -> %lld bytes)", Release.name.c_str(), expected, sourceSize);
+        expected = -1; // checked by Copy()
+        }
      }
   else
      copied = HttpDownload(Release.url, part, &progress, err);
@@ -1316,11 +1326,21 @@ bool cUpdater::Fetch(const cReleaseInfo &Release, cFileSource *Source, const std
      return false;
      }
   struct stat st;
-  if (stat(part.c_str(), &st) != 0 || (Release.size > 0 && st.st_size != Release.size)) {
+  if (stat(part.c_str(), &st) != 0) {
      unlink(part.c_str());
-     esyslog_plg("download of %s: size mismatch (%lld != %lld)", Release.name.c_str(), (long long)st.st_size, Release.size);
-     Error = tr("Size mismatch");
+     Error = part + ": " + strerror(errno);
      return false;
+     }
+  if (expected > 0 && st.st_size != expected) {
+     if (sha.empty()) {
+        // the size is the only check without checksum
+        unlink(part.c_str());
+        esyslog_plg("download of %s: size mismatch (%lld != %lld)", Release.name.c_str(), (long long)st.st_size, expected);
+        Error = tr("Size mismatch - please check for updates again");
+        return false;
+        }
+     // the checksum decides, the size in the release information may be outdated
+     isyslog_plg("download of %s: size differs from the release information (%lld != %lld), verifying the checksum", Release.name.c_str(), (long long)st.st_size, expected);
      }
   if (!sha.empty()) {
      eState old = State();

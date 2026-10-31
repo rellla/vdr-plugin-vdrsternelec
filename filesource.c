@@ -52,11 +52,13 @@ bool cFileSource::Read(const std::string &Url, std::string &Content, size_t MaxS
   return ok;
 }
 
-bool cFileSource::Copy(const std::string &Url, const std::string &FileName, cHttpProgress *Progress, std::string &Error)
+bool cFileSource::Copy(const std::string &Url, const std::string &FileName, cHttpProgress *Progress, std::string &Error, long long *SourceSize)
 {
   long long size;
   if (!OpenFile(Url, size, Error))
      return false;
+  if (SourceSize)
+     *SourceSize = size;
   FILE *f = fopen(FileName.c_str(), "wb");
   if (!f) {
      Error = "can't create " + FileName;
@@ -97,6 +99,12 @@ bool cFileSource::Copy(const std::string &Url, const std::string &FileName, cHtt
   if (fclose(f) != 0) {
      if (ok)
         Error = "write error";
+     ok = false;
+     }
+  if (ok && size >= 0 && done != size) {
+     char buf[128];
+     snprintf(buf, sizeof(buf), " changed while copying (%lld of %lld bytes), still being written?", done, size);
+     Error = RedactUrl(Url) + buf;
      ok = false;
      }
   return ok;

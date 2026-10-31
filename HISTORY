@@ -1,6 +1,14 @@
 VDR Plugin 'vdrsternelec' Revision History
 -------------------------------------------
 
+2026-10-31: Version 0.6.1
+
+- Fixed "Size mismatch" when an update file was replaced (e.g. a new build
+  with the same name) after the check. Files from directories and SMB shares
+  are checked against their size when they are copied. If a checksum is
+  available, it decides; the size from the release information is only
+  checked without checksum.
+
 2026-10-22: Version 0.6.0
 
 - New menu "System functions" (main menu and setup page) and SVDRP command

@@ -29,8 +29,11 @@ public:
   ///< Lists the regular files in DirUrl. Size and time are only filled in
   ///< for update files and JSON files (-1/0 otherwise).
   bool Read(const std::string &Url, std::string &Content, size_t MaxSize, std::string &Error);
-  bool Copy(const std::string &Url, const std::string &FileName, cHttpProgress *Progress, std::string &Error);
+  bool Copy(const std::string &Url, const std::string &FileName, cHttpProgress *Progress, std::string &Error, long long *SourceSize = NULL);
   ///< Copies Url into the local file FileName (created or truncated).
+  ///< SourceSize returns the size of the source file when it was opened.
+  ///< Fails if the number of bytes copied differs from it (file changed
+  ///< while copying, e.g. still being written).
   };
 
 cFileSource *NewFileSource(const std::string &Url, const cSmbUrl *Credentials, std::string &Error);

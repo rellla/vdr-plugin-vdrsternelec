@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: vdr-vdrsternelec 0.6.0\n"
+"Project-Id-Version: vdr-vdrsternelec 0.6.1\n"
 "Report-Msgid-Bugs-To: <see README>\n"
 "POT-Creation-Date: 2026-10-21 17:30+0200\n"
 "PO-Revision-Date: 2026-10-21 17:30+0200\n"
@@ -328,8 +328,8 @@ msgstr "Nicht genug Platz in %s"
 msgid "Download cancelled"
 msgstr "Download abgebrochen"
 
-msgid "Size mismatch"
-msgstr "Größe stimmt nicht"
+msgid "Size mismatch - please check for updates again"
+msgstr "Größe stimmt nicht - bitte erneut nach Updates suchen"
 
 msgid "Checksum mismatch"
 msgstr "Prüfsumme stimmt nicht"
