@@ -1264,6 +1264,20 @@ bool cUpdater::Fetch(const cReleaseInfo &Release, cFileSource *Source, const std
   std::string part = FileName + ".part";
   std::string dir = FileName.substr(0, FileName.rfind('/'));
   std::string sha = Release.sha256;
+  if (Source && !sha.empty() && Release.sha256Url.empty()) {
+     // releases.json in a directory or share: prefer the .sha256 file next
+     // to the update file. LibreELEC's releases.py keeps the checksum of a
+     // file name it already knows, so it is outdated after a new build with
+     // the same name.
+     std::string data, err;
+     if (Source->Read(Release.url + ".sha256", data, 64 * 1024, err)) {
+        std::string s = ParseSha256File(data, Release.name);
+        if (!s.empty() && s != sha) {
+           isyslog_plg("checksum of %s in releases.json is outdated, using %s.sha256", Release.name.c_str(), Release.name.c_str());
+           sha = s;
+           }
+        }
+     }
   if (sha.empty() && !Release.sha256Url.empty()) {
      std::string data, err;
      if (Source ? Source->Read(Release.sha256Url, data, 1024 * 1024, err) : HttpGet(Release.sha256Url, data, err, 64 * 1024))
@@ -1354,6 +1368,8 @@ bool cUpdater::Fetch(const cReleaseInfo &Release, cFileSource *Source, const std
            return false;
            }
         esyslog_plg("checksum mismatch for %s: expected %s, got %s", Release.name.c_str(), sha.c_str(), actual.c_str());
+        if (Source && sha == Release.sha256)
+           esyslog_plg("the checksum is from releases.json, it may be outdated after a new build with the same name (releases.py keeps known checksums)");
         Error = tr("Checksum mismatch");
         return false;
         }

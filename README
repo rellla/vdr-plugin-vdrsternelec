@@ -125,7 +125,11 @@ If the directory contains a releases.json (or the path points directly to a
 "json" server. This way a copy of a release server can be used from a USB
 stick or a share. The files are always taken relative to the directory of the
 JSON file ("url" entries in the JSON file are ignored), and paths leaving that
-directory ("..") are refused.
+directory ("..") are refused. If there is a file <update file>.sha256 next to
+an update file, its checksum is used instead of the one in releases.json:
+LibreELEC's releases.py (used by VDRSternELEC's "build.sh -release") keeps
+the checksum and size of a file name it already knows, so they are outdated
+after a new build with the same name.
 
 Samba shares can be used directly with the "smb" type:
 

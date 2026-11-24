@@ -1,6 +1,12 @@
 VDR Plugin 'vdrsternelec' Revision History
 -------------------------------------------
 
+2026-11-24: Version 0.6.2
+
+- Fixed "Checksum mismatch" with a releases.json in a directory or share after
+  a new build with the same name: releases.py keeps the checksum of a known
+  file name. A <update file>.sha256 next to the update file is now preferred.
+
 2026-10-31: Version 0.6.1
 
 - Fixed "Size mismatch" when an update file was replaced (e.g. a new build
