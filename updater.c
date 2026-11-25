@@ -114,6 +114,7 @@ cUpdater::cUpdater(void)
   rebootRequested = false;
   backupRequested = false;
   systemRequested = false;
+  addonRequested = false;
   systemAction = -1;
   postInstallAddons = false;
   deferredDownloadSet = false;
@@ -451,7 +452,7 @@ int cUpdater::ProgressPercent(void)
 bool cUpdater::Busy(void)
 {
   cMutexLock MutexLock(&mutex);
-  return state == usChecking || state == usDownloading || state == usVerifying || state == usPreparing || state == usBackup || state == usSystem || checkRequested || installRequested || rebootRequested || backupRequested || systemRequested;
+  return state == usChecking || state == usDownloading || state == usVerifying || state == usPreparing || state == usBackup || state == usSystem || checkRequested || installRequested || rebootRequested || backupRequested || systemRequested || addonRequested;
 }
 
 std::string cUpdater::StateText(void)
@@ -683,6 +684,102 @@ std::string cUpdater::SystemResult(void)
   return systemResult;
 }
 
+bool cUpdater::AddonRelease(cReleaseInfo &Release, bool &SameVersion)
+{
+  std::vector<cReleaseInfo> releases = Releases();
+  int major = InstalledMajor();
+  const cReleaseInfo *best = NULL;
+  for (size_t i = 0; i < releases.size(); i++) {
+      const cReleaseInfo &r = releases[i];
+      if (r.addons.empty())
+         continue;
+      if (Compare(r) == crSame) {
+         Release = r;
+         SameVersion = true;
+         return true;
+         }
+      if (major >= 0 && MajorVersion(r.label) == major && (!best || ReleaseKey(r) > ReleaseKey(*best)))
+         best = &r;
+      }
+  if (!best)
+     return false;
+  Release = *best;
+  SameVersion = false;
+  return true;
+}
+
+bool cUpdater::RequestAddonInstall(const cReleaseInfo &Release, const std::string &Id, std::string &Error)
+{
+  bool found = false;
+  for (size_t i = 0; i < Release.addons.size(); i++)
+      if (Release.addons[i].id == Id)
+         found = true;
+  if (!found) {
+     Error = tr("Addon not found");
+     return false;
+     }
+  if (IsDriverAddon(Id) && Compare(Release) != crSame) {
+     // drivers have to match the kernel
+     Error = tr("Driver addons only from the installed version");
+     return false;
+     }
+  cMutexLock MutexLock(&mutex);
+  if (Working()) {
+     Error = tr("Please wait until the current action is finished");
+     return false;
+     }
+  addonRequested = true;
+  addonRelease = Release;
+  addonId = Id;
+  condVar.Broadcast();
+  if (!Running())
+     Start();
+  return true;
+}
+
+void cUpdater::DoAddonInstall(const cReleaseInfo &Release, const std::string &Id)
+{
+  eState old = State();
+  std::string msg = Message();
+  // cefbrowser needs its runtime (a separate addon since VDR*ELEC split it off)
+  std::vector<const cAddonInfo *> todo;
+  for (size_t i = 0; i < Release.addons.size(); i++)
+      if (Release.addons[i].id == "addon.cefruntime" && Id == "addon.cefbrowser" && !AddonInstalled("addon.cefruntime"))
+         todo.push_back(&Release.addons[i]);
+  for (size_t i = 0; i < Release.addons.size(); i++)
+      if (Release.addons[i].id == Id)
+         todo.push_back(&Release.addons[i]);
+  std::string dir = std::string(PluginConfig.WorkDir) + "/addon-install";
+  std::string err;
+  bool ok = true;
+  for (size_t i = 0; ok && i < todo.size(); i++) {
+      const cAddonInfo &a = *todo[i];
+      std::string file;
+      ok = FetchAddon(Release, a, dir, file, err);
+      if (ok) {
+         SetState(usPreparing, a.name);
+         ok = InstallAddon(file, a.id, err);
+         unlink(file.c_str());
+         }
+      if (ok)
+         isyslog_plg("addon %s %s installed", a.id.c_str(), a.version.c_str());
+      else
+         esyslog_plg("addon %s not installed: %s", a.id.c_str(), err.c_str());
+      }
+  rmdir(dir.c_str());
+  if (!ok) {
+     SetState(usError, std::string(tr("Addon not installed")) + ": " + err);
+     return;
+     }
+  SetState(old, msg);
+  if (IsDriverAddon(Id))
+     Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed - reboot to load the driver"), Id.c_str()));
+  else if (AddonTargetDir(Id) == SystemPath("/storage/.kodi/addons"))
+     Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed - check in Kodi that it is enabled"), Id.c_str()));
+  else
+     Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed"), Id.c_str()));
+}
+
 void cUpdater::CheckSamples(void)
 {
   MakeDirs(PluginConfig.WorkDir, true);
@@ -791,6 +888,43 @@ bool cUpdater::PrepareReboot(void)
   return true;
 }
 
+bool cUpdater::FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, const std::string &Dir, std::string &File, std::string &Error)
+{
+  if (!MakeDirs(Dir.c_str(), true)) {
+     Error = Dir + ": " + strerror(errno);
+     return false;
+     }
+  // download like an update file (same checks)
+  cReleaseInfo r;
+  r.name = Addon.name;
+  r.label = Addon.id + " " + Addon.version;
+  r.url = Addon.url;
+  r.sha256 = Addon.sha256;
+  r.sha256Url = Addon.sha256Url;
+  r.size = Addon.size;
+  r.server = Release.server;
+  r.local = Release.local;
+  cFileSource *src = Release.local ? SourceForRelease(r, Error) : NULL;
+  if (Release.local && !src)
+     return false;
+  File = Dir + "/" + Addon.name;
+  {
+    cMutexLock MutexLock(&mutex);
+    dlNow = 0;
+    dlTotal = Addon.size;
+    state = usDownloading;
+    message = Addon.name;
+  }
+  bool ok = Fetch(r, src, File, Error);
+  delete src;
+  unlink((File + ".sha256").c_str()); // verified, not needed any more
+  if (ok && !CheckArchive(File, Addon.id, Error))
+     ok = false;
+  if (!ok)
+     unlink(File.c_str());
+  return ok;
+}
+
 void cUpdater::DownloadAddons(const cReleaseInfo &Release)
 {
   std::string staging = std::string(PluginConfig.WorkDir) + "/addons";
@@ -805,45 +939,9 @@ void cUpdater::DownloadAddons(const cReleaseInfo &Release)
          dsyslog_plg("addon %s is not installed, skipped", a.id.c_str());
          continue;
          }
-      if (!MakeDirs(staging.c_str(), true)) {
-         esyslog_plg("can't create %s", staging.c_str());
-         return;
-         }
-      // download like an update file (same checks), but into the staging area
-      cReleaseInfo r;
-      r.name = a.name;
-      r.label = a.id + " " + a.version;
-      r.url = a.url;
-      r.sha256 = a.sha256;
-      r.sha256Url = a.sha256Url;
-      r.size = a.size;
-      r.server = Release.server;
-      r.local = Release.local;
-      std::string err;
-      cFileSource *src = Release.local ? SourceForRelease(r, err) : NULL;
-      if (Release.local && !src) {
-         esyslog_plg("addon %s: %s", a.id.c_str(), err.c_str());
-         continue;
-         }
-      std::string file = staging + "/" + a.name;
-      {
-        cMutexLock MutexLock(&mutex);
-        dlNow = 0;
-        dlTotal = a.size;
-        state = usDownloading;
-        message = a.name;
-      }
-      bool ok = Fetch(r, src, file, err);
-      delete src;
-      unlink((file + ".sha256").c_str()); // verified, not needed any more
-      if (!ok) {
+      std::string file, err;
+      if (!FetchAddon(Release, a, staging, file, err)) {
          esyslog_plg("addon %s not downloaded: %s", a.id.c_str(), err.c_str());
-         unlink(file.c_str());
-         continue;
-         }
-      if (!CheckArchive(file, a.id, err)) {
-         esyslog_plg("addon %s refused: %s", a.id.c_str(), err.c_str());
-         unlink(file.c_str());
          continue;
          }
       isyslog_plg("addon %s %s downloaded", a.id.c_str(), a.version.c_str());
@@ -1479,6 +1577,8 @@ void cUpdater::Action(void)
         int system = -1;
         bool addons = false;
         bool deferred = false;
+        bool addonInstall = false;
+        std::string addon;
         std::string message;
         cReleaseInfo release;
         {
@@ -1497,7 +1597,7 @@ void cUpdater::Action(void)
              deferred = true;
              release = deferredDownload;
              }
-          if (!checkRequested && !installRequested && !rebootRequested && !backupRequested && !systemRequested && !deferred && message.empty() && !addons) {
+          if (!checkRequested && !installRequested && !rebootRequested && !backupRequested && !systemRequested && !addonRequested && !deferred && message.empty() && !addons) {
              time_t now = time(NULL);
              if (PluginConfig.AutoCheck && nextAutoCheck && now >= nextAutoCheck && idle)
                 automatic = true;
@@ -1517,6 +1617,12 @@ void cUpdater::Action(void)
           else if (systemRequested) {
              systemRequested = false;
              system = systemAction;
+             }
+          else if (addonRequested) {
+             addonRequested = false;
+             addonInstall = true;
+             release = addonRelease;
+             addon = addonId;
              }
           else if (installRequested) {
              installRequested = false;
@@ -1562,6 +1668,8 @@ void cUpdater::Action(void)
            if (system == saSamples || system == saMerge)
               CheckSamples();
            }
+        else if (addonInstall)
+           DoAddonInstall(release, addon);
         else if (install)
            DoInstall(release);
         else if (check) {

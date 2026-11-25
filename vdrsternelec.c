@@ -227,6 +227,9 @@ const char **cPluginVdrsternelec::SVDRPHelpPages(void)
     "    sample files into vdropt, a backup is created first).\n"
     "    LOG shows the output of the last run. RESTART restarts VDR, KODI\n"
     "    switches to Kodi now.",
+    "ADDONS [ INSTALL <number> ]\n"
+    "    List the addons of the installed version (or of the newest release of\n"
+    "    the same major version) found by the last check, or install one.",
     "SAMPLES [ DIFF <number> | TAKE <number> | SEEN <number>|ALL ]\n"
     "    Without option, list the new and changed files of the sample\n"
     "    configuration (vdropt-sample) since the last update. DIFF shows the\n"
@@ -427,6 +430,38 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
         return err.c_str();
         }
      return cString::sprintf("%s started (see SYSTEM and SYSTEM LOG)", SystemActionCommand(action).c_str());
+     }
+  if (!strcasecmp(Command, "ADDONS")) {
+     cReleaseInfo release;
+     bool same;
+     if (!Updater.AddonRelease(release, same)) {
+        ReplyCode = 550;
+        return "No release with addons found - run CHECK first";
+        }
+     std::string opt = Option ? Trim(Option) : "";
+     if (opt.empty()) {
+        std::string out = *cString::sprintf("Release: %s%s", release.label.c_str(), same ? "" : " (newest of the same major version)");
+        for (size_t i = 0; i < release.addons.size(); i++) {
+            const cAddonInfo &a = release.addons[i];
+            out += *cString::sprintf("\n%zu %s | %s | %s", i + 1, a.id.c_str(), a.version.c_str(), AddonInstalled(a.id) ? "installed" : "not installed");
+            }
+        return out.c_str();
+        }
+     if (!strncasecmp(opt.c_str(), "INSTALL", 7)) {
+        int n = atoi(opt.c_str() + 7);
+        if (n < 1 || n > int(release.addons.size())) {
+           ReplyCode = 501;
+           return "Invalid number (see ADDONS)";
+           }
+        std::string err;
+        if (!Updater.RequestAddonInstall(release, release.addons[n - 1].id, err)) {
+           ReplyCode = 550;
+           return err.c_str();
+           }
+        return cString::sprintf("Installation of %s started (see STAT)", release.addons[n - 1].id.c_str());
+        }
+     ReplyCode = 501;
+     return "Invalid option (see HELP ADDONS)";
      }
   if (!strcasecmp(Command, "SAMPLES")) {
      std::vector<cSampleChange> changes = SampleReport(PluginConfig.WorkDir);

@@ -51,6 +51,9 @@ private:
   bool systemRequested;
   int systemAction;         ///< eSystemAction
   std::string systemResult;
+  bool addonRequested;
+  cReleaseInfo addonRelease;
+  std::string addonId;
   bool postInstallAddons;
   std::string startupMessage;
   std::string lastResult;
@@ -69,6 +72,8 @@ private:
   void LoadState(void);
   void SaveState(const cReleaseInfo &Release);
   void DownloadAddons(const cReleaseInfo &Release);
+  bool FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, const std::string &Dir, std::string &File, std::string &Error);
+  void DoAddonInstall(const cReleaseInfo &Release, const std::string &Id);
   void CheckSamples(void);
   bool Fetch(const cReleaseInfo &Release, class cFileSource *Source, const std::string &FileName, std::string &Error);
   void InstallStagedAddons(bool Drivers);
@@ -126,6 +131,12 @@ public:
   ///< updater thread. saMerge creates a backup first.
   std::string SystemResult(void);
   ///< Result of the last system action, empty if none.
+  bool AddonRelease(cReleaseInfo &Release, bool &SameVersion);
+  ///< The release to install addons from: the installed version, or the
+  ///< newest release of the same major version (SameVersion false).
+  bool RequestAddonInstall(const cReleaseInfo &Release, const std::string &Id, std::string &Error);
+  ///< Downloads and installs the addon Id of Release in the updater thread
+  ///< (cefbrowser together with its runtime, if that isn't installed).
   std::vector<cReleaseInfo> RollbackImages(void);
   ///< Update files kept for rollback.
   bool MajorAllowed(const cReleaseInfo &Release);

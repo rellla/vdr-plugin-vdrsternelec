@@ -126,6 +126,7 @@ void cMenuUpdateMain::Set(void)
      }
   Add(new cOsdItem(tr("Release servers..."), osUser5));
   Add(new cOsdItem(tr("Backups & rollback..."), osUser6));
+  Add(new cOsdItem(tr("Addons..."), osUser9));
   Add(new cOsdItem(tr("System functions..."), osUser7));
   std::vector<cSampleChange> samples = SampleReport(PluginConfig.WorkDir);
   if (!samples.empty())
@@ -208,6 +209,7 @@ eOSState cMenuUpdateMain::ProcessKey(eKeys Key)
     case osUser6: return AddSubMenu(new cMenuBackups);
     case osUser7: return AddSubMenu(new cMenuSystem);
     case osUser8: return AddSubMenu(new cMenuSamples);
+    case osUser9: return AddSubMenu(new cMenuAddons);
     default: break;
     }
   if (state == osUnknown) {
@@ -689,6 +691,89 @@ eOSState cMenuBackups::ProcessKey(eKeys Key)
      }
   if (Key == kNone && time(NULL) - lastRefresh >= 2 && Updater.StateText() != lastState)
      Set(); // e.g. the backup is finished
+  return state;
+}
+
+// --- cMenuAddons -----------------------------------------------------------------------
+
+class cAddonItem : public cOsdItem {
+private:
+  std::string id;
+public:
+  cAddonItem(const char *Text, const std::string &Id) : cOsdItem(Text), id(Id) {}
+  const std::string &Id(void) const { return id; }
+  };
+
+cMenuAddons::cMenuAddons(void)
+:cOsdMenu(tr("Addons"), 28, 12)
+{
+  lastRefresh = 0;
+  found = Updater.AddonRelease(release, sameVersion);
+  Set();
+}
+
+void cMenuAddons::Set(void)
+{
+  int current = Current();
+  Clear();
+  lastState = Updater.StateText();
+  Add(new cOsdItem(cString::sprintf("%s:\t%s", tr("Status"), lastState.c_str()), osUnknown, false));
+  if (!found) {
+     Add(new cOsdItem(tr("No release with addons found - check for updates first"), osUnknown, false));
+     Display();
+     return;
+     }
+  Add(new cOsdItem(cString::sprintf("%s:\t%s", tr("Release"), release.label.c_str()), osUnknown, false));
+  if (!sameVersion)
+     Add(new cOsdItem(tr("(not the installed version, the newest of the same major version)"), osUnknown, false));
+  Add(new cOsdItem("", osUnknown, false));
+  for (size_t i = 0; i < release.addons.size(); i++) {
+      const cAddonInfo &a = release.addons[i];
+      const char *state = AddonInstalled(a.id) ? tr("installed") : tr("not installed");
+      if (IsDriverAddon(a.id) && !sameVersion)
+         state = tr("only for the installed version");
+      Add(new cAddonItem(cString::sprintf("%s\t%s\t%s", a.id.c_str(), a.version.c_str(), state), a.id));
+      }
+  if (current >= 0 && current < Count()) {
+     cOsdItem *item = Get(current);
+     if (item && item->Selectable())
+        SetCurrent(item);
+     }
+  Display();
+  lastRefresh = time(NULL);
+}
+
+eOSState cMenuAddons::Install(void)
+{
+  cAddonItem *item = dynamic_cast<cAddonItem *>(Get(Current()));
+  if (!item)
+     return osContinue;
+  const cAddonInfo *a = NULL;
+  for (size_t i = 0; i < release.addons.size(); i++)
+      if (release.addons[i].id == item->Id())
+         a = &release.addons[i];
+  if (!a)
+     return osContinue;
+  if (!Interface->Confirm(cString::sprintf(AddonInstalled(a->id) ? tr("Update %s to %s?") : tr("Install %s %s?"), a->id.c_str(), a->version.c_str())))
+     return osContinue;
+  std::string err;
+  if (!Updater.RequestAddonInstall(release, a->id, err))
+     Skins.Message(mtError, err.c_str());
+  Set();
+  return osContinue;
+}
+
+eOSState cMenuAddons::ProcessKey(eKeys Key)
+{
+  eOSState state = cOsdMenu::ProcessKey(Key);
+  if (state == osUnknown && Key == kOk)
+     return Install();
+  if (Key == kNone && time(NULL) != lastRefresh) {
+     if (Updater.StateText() != lastState)
+        Set();
+     else
+        lastRefresh = time(NULL);
+     }
   return state;
 }
 

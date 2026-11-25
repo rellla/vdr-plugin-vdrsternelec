@@ -755,3 +755,48 @@ msgstr "übernommen"
 
 msgid "unchanged by you"
 msgstr "von dir unverändert"
+
+msgid "%s installed - check in Kodi that it is enabled"
+msgstr "%s installiert - in Kodi prüfen, ob es aktiviert ist"
+
+msgid "%s installed - reboot to load the driver"
+msgstr "%s installiert - Neustart lädt den Treiber"
+
+msgid "%s installed"
+msgstr "%s installiert"
+
+msgid "(not the installed version, the newest of the same major version)"
+msgstr "(nicht die installierte Version, die neueste derselben Hauptversion)"
+
+msgid "Addon not found"
+msgstr "Addon nicht gefunden"
+
+msgid "Addon not installed"
+msgstr "Addon nicht installiert"
+
+msgid "Addons"
+msgstr "Addons"
+
+msgid "Addons..."
+msgstr "Addons..."
+
+msgid "Driver addons only from the installed version"
+msgstr "Treiber-Addons nur aus der installierten Version"
+
+msgid "Install %s %s?"
+msgstr "%s %s installieren?"
+
+msgid "No release with addons found - check for updates first"
+msgstr "Kein Release mit Addons gefunden - erst nach Updates suchen"
+
+msgid "Release"
+msgstr "Release"
+
+msgid "Update %s to %s?"
+msgstr "%s auf %s aktualisieren?"
+
+msgid "not installed"
+msgstr "nicht installiert"
+
+msgid "only for the installed version"
+msgstr "nur für die installierte Version"

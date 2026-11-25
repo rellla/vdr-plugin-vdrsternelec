@@ -103,6 +103,22 @@ public:
 
 // --- cMenuSystem ----------------------------------------------------------------------
 
+// --- cMenuAddons -----------------------------------------------------------------------
+
+class cMenuAddons : public cOsdMenu {
+private:
+  cReleaseInfo release;
+  bool found;
+  bool sameVersion;
+  std::string lastState;
+  time_t lastRefresh;
+  void Set(void);
+  eOSState Install(void);
+public:
+  cMenuAddons(void);
+  virtual eOSState ProcessKey(eKeys Key) override;
+  };
+
 // --- cMenuSamples ----------------------------------------------------------------------
 
 class cMenuSamples : public cOsdMenu {

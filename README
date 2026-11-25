@@ -316,6 +316,14 @@ no addons):
   - channellogos        -> /storage
   - other addons        -> /storage/.kodi/addons
 
+"Addons..." in the update menu (and SVDRP ADDONS) lists the addons of the
+installed version, found by the last check, and installs or updates one on
+request. If the release of the installed version isn't available any more,
+the addons of the newest release of the same major version are offered;
+driver addons are only installed from the installed version, they have to
+match the kernel. cefbrowser is installed together with its runtime, if
+that isn't installed yet. Kodi addons may have to be enabled in Kodi.
+
 Archives are checked before installing (all files below the addon's
 directory, no ".." in paths). Driver addons (driver.*) are installed right
 before the reboot, all others after the reboot if the update was installed.
@@ -418,6 +426,8 @@ SVDRP commands
                     "System functions"). SYSTEM LOG shows the last output,
                     SYSTEM RESTART restarts VDR, SYSTEM KODI switches to
                     Kodi now.
+  ADDONS [INSTALL <n>] List the addons of the installed version, or install
+                    addon <n> (see "Addons").
   SAMPLES [...]     New and changed sample files (see "Sample configuration"):
                     SAMPLES lists them, SAMPLES DIFF <n> shows the
                     differences, SAMPLES TAKE <n> copies the sample into the
