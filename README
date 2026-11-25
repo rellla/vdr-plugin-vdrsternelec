@@ -329,6 +329,11 @@ System functions (install.sh)
   Install web components      install.sh -w (cefbrowser, remotetranscode;
                               needs the cefbrowser addon, see "Addons")
   Install triggerhappy        install.sh -T (hotkey daemon)
+  Install vtuner-ng           install.sh -v (SAT>IP client as virtual DVB
+                              device). Afterwards /storage/.config/
+                              start_vtuner.sh has to be adapted. Only shown
+                              if the system contains vtuner-ng (it is not
+                              built for every device).
   Install sample              install.sh -i (extracts the samples to
   configuration               /storage/.config/vdropt-sample, existing files
                               are not changed)
@@ -373,7 +378,7 @@ SVDRP commands
                     driver addons first, if enabled).
   BACKUP            Create a backup now.
   SYSTEM [<func>]   State of the system functions, or run one of them:
-                    BOOT VDR|KODI, WEB, TRIGGERHAPPY, SAMPLES, MERGE (see
+                    BOOT VDR|KODI, WEB, TRIGGERHAPPY, VTUNER, SAMPLES, MERGE (see
                     "System functions"). SYSTEM LOG shows the last output.
   SERVERS           List the configured servers.
 

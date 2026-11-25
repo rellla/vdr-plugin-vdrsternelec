@@ -653,3 +653,12 @@ msgstr "cefbrowser und remotetranscode starten beim nächsten Booten"
 
 msgid "Restart VDR to use the new configuration files"
 msgstr "VDR neu starten, um die neuen Dateien zu nutzen"
+
+msgid "Install vtuner-ng (SAT>IP client)"
+msgstr "vtuner-ng installieren (SAT>IP-Client)"
+
+msgid "Install vtuner-ng? Adapt start_vtuner.sh afterwards"
+msgstr "vtuner-ng installieren? Danach start_vtuner.sh anpassen"
+
+msgid "vtuner-ng is not available on this system"
+msgstr "vtuner-ng ist auf diesem System nicht verfügbar"

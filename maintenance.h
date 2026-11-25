@@ -71,7 +71,7 @@ bool InstallAddon(const std::string &File, const std::string &Id, std::string &E
 
 // --- System functions (install.sh) ---------------------------------------------------
 
-enum eSystemAction { saBootVdr, saBootKodi, saWeb, saTriggerhappy, saSamples, saMerge, saActions };
+enum eSystemAction { saBootVdr, saBootKodi, saWeb, saTriggerhappy, saVtuner, saSamples, saMerge, saActions };
 
 std::string SystemActionCommand(int Action);
   ///< "install.sh -b vdr" etc., for messages and logs.
@@ -80,6 +80,9 @@ std::string BootTarget(void);
   ///< START_PRG from /storage/.profile ("vdr", "kodi"), empty if not set.
 bool CefbrowserInstalled(void);
   ///< Precondition for saWeb.
+bool VtunerAvailable(void);
+  ///< vtuner-ng is not built for every device (e.g. not for 32 bit ARM with
+  ///< LibreELEC), saVtuner needs its sample start script.
 bool SystemActionDone(int Action);
   ///< True if the result of the action is present (web components or
   ///< triggerhappy installed, sample configuration extracted, boot target set).

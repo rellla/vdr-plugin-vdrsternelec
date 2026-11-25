@@ -659,6 +659,10 @@ bool cUpdater::RequestSystemAction(int Action, std::string &Error)
      Error = tr("cefbrowser is not installed");
      return false;
      }
+  if (Action == saVtuner && !VtunerAvailable()) {
+     Error = tr("vtuner-ng is not available on this system");
+     return false;
+     }
   cMutexLock MutexLock(&mutex);
   if (Working() || backupRequested || systemRequested || rebootRequested) {
      Error = tr("Please wait until the current action is finished");

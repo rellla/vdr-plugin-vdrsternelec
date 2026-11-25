@@ -620,6 +620,7 @@ static const char *SystemActionArgs[saActions][2] = {
   { "-b", "kodi" },
   { "-w", NULL   },
   { "-T", NULL   },
+  { "-v", NULL   },
   { "-i", NULL   },
   { "-C", NULL   },
   };
@@ -672,6 +673,11 @@ bool CefbrowserInstalled(void)
   return Exists("/storage/browser/addon.cefbrowser/bin/cefbrowser");
 }
 
+bool VtunerAvailable(void)
+{
+  return Exists("/usr/local/bin/sample_start_vtuner.sh");
+}
+
 bool SystemActionDone(int Action)
 {
   switch (Action) {
@@ -679,6 +685,7 @@ bool SystemActionDone(int Action)
     case saBootKodi:     return BootTarget() == "kodi";
     case saWeb:          return Exists("/storage/.config/system.d/cefbrowser.service") && Exists("/storage/.config/system.d/remotetranscode.service");
     case saTriggerhappy: return Exists("/storage/.config/system.d/triggerhappy.service");
+    case saVtuner:       return Exists("/storage/.config/start_vtuner.sh");
     case saSamples:      return Exists("/storage/.config/vdropt-sample");
     default: break;
     }

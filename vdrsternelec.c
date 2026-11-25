@@ -214,10 +214,11 @@ const char **cPluginVdrsternelec::SVDRPHelpPages(void)
     "    installation of driver addons, if enabled).",
     "BACKUP\n"
     "    Create a backup of the configuration now.",
-    "SYSTEM [ BOOT VDR|KODI | WEB | TRIGGERHAPPY | SAMPLES | MERGE | LOG ]\n"
+    "SYSTEM [ BOOT VDR|KODI | WEB | TRIGGERHAPPY | VTUNER | SAMPLES | MERGE | LOG ]\n"
     "    Without option, show the state of the system functions. Otherwise run\n"
     "    VDR*ELEC's install.sh in the background: BOOT VDR|KODI (-b, program\n"
     "    started after boot), WEB (-w, web components), TRIGGERHAPPY (-T),\n"
+    "    VTUNER (-v, vtuner-ng, not available on all devices),\n"
     "    SAMPLES (-i, sample configuration), MERGE (-C, copy all missing\n"
     "    sample files into vdropt, a backup is created first).\n"
     "    LOG shows the output of the last run.",
@@ -339,10 +340,11 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
            }
         std::string boot = BootTarget();
         std::string result = Updater.SystemResult();
-        return cString::sprintf("Start after boot: %s\nWeb components: %s\nTriggerhappy: %s\nSample configuration: %s\nLast function: %s",
+        return cString::sprintf("Start after boot: %s\nWeb components: %s\nTriggerhappy: %s\nvtuner-ng: %s\nSample configuration: %s\nLast function: %s",
                                 boot.empty() ? "not set" : boot.c_str(),
                                 SystemActionDone(saWeb) ? "installed" : CefbrowserInstalled() ? "not installed" : "not installed (cefbrowser missing)",
                                 SystemActionDone(saTriggerhappy) ? "installed" : "not installed",
+                                !VtunerAvailable() ? "not available" : SystemActionDone(saVtuner) ? "installed" : "not installed",
                                 SystemActionDone(saSamples) ? "installed" : "not installed",
                                 result.empty() ? "-" : result.c_str());
         }
@@ -366,6 +368,8 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
         action = saWeb;
      else if (!strcasecmp(opt.c_str(), "TRIGGERHAPPY"))
         action = saTriggerhappy;
+     else if (!strcasecmp(opt.c_str(), "VTUNER"))
+        action = saVtuner;
      else if (!strcasecmp(opt.c_str(), "SAMPLES"))
         action = saSamples;
      else if (!strcasecmp(opt.c_str(), "MERGE"))

@@ -731,11 +731,14 @@ void cMenuSystem::Set(void)
     { saBootKodi,     trNOOP("Start Kodi after boot") },
     { saWeb,          trNOOP("Install web components (cefbrowser, remotetranscode)") },
     { saTriggerhappy, trNOOP("Install triggerhappy (hotkey daemon)") },
+    { saVtuner,       trNOOP("Install vtuner-ng (SAT>IP client)") },
     { saSamples,      trNOOP("Install sample configuration") },
     { saMerge,        trNOOP("Add missing sample files to configuration") },
     };
   for (size_t i = 0; i < sizeof(items) / sizeof(items[0]); i++) {
       int a = items[i].action;
+      if (a == saVtuner && !VtunerAvailable())
+         continue;
       std::string text = tr(items[i].text);
       if (a == saWeb && !CefbrowserInstalled())
          text += std::string(" (") + tr("cefbrowser missing") + ")";
@@ -765,6 +768,7 @@ eOSState cMenuSystem::Run(int Action)
     case saBootKodi:     question = tr("Start Kodi after boot?"); break;
     case saWeb:          question = tr("Install web components?"); break;
     case saTriggerhappy: question = tr("Install and start triggerhappy?"); break;
+    case saVtuner:       question = tr("Install vtuner-ng? Adapt start_vtuner.sh afterwards"); break;
     case saSamples:      question = tr("Extract sample configuration to vdropt-sample?"); break;
     case saMerge:        question = tr("Copy all missing sample files into vdropt (backup first)?"); break;
     default: return osContinue;
