@@ -766,6 +766,21 @@ void cMenuSystem::AddVdrItems(void)
 {
   Add(new cOsdItem("", osUnknown, false));
   Add(new cOsdItem(tr("Restart VDR"), osUser2));
+  if (KodiSwitchAvailable())
+     Add(new cOsdItem(tr("Switch to Kodi now"), osUser3));
+}
+
+eOSState cMenuSystem::Kodi(void)
+{
+  const char *question = cRecordControls::Active() ? tr("Recording is running - switch to Kodi anyway?") : tr("Switch to Kodi now?");
+  if (!Interface->Confirm(question))
+     return osContinue;
+  std::string err;
+  if (!SwitchToKodi(err)) {
+     Skins.Message(mtError, err.c_str());
+     return osContinue;
+     }
+  return osEnd;
 }
 
 eOSState cMenuSystem::Restart(void)
@@ -828,6 +843,8 @@ eOSState cMenuSystem::ProcessKey(eKeys Key)
      }
   if (state == osUser2)
      return Restart();
+  if (state == osUser3)
+     return Kodi();
   if (state == osUnknown && Key == kOk) {
      cSystemItem *item = dynamic_cast<cSystemItem *>(Get(Current()));
      if (item)

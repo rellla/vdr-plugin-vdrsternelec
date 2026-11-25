@@ -674,3 +674,12 @@ msgstr "VDR jetzt neu starten?"
 
 msgid "VDR is being restarted..."
 msgstr "VDR wird neu gestartet..."
+
+msgid "Switch to Kodi now"
+msgstr "Jetzt zu Kodi wechseln"
+
+msgid "Recording is running - switch to Kodi anyway?"
+msgstr "Aufnahme läuft - trotzdem zu Kodi wechseln?"
+
+msgid "Switch to Kodi now?"
+msgstr "Jetzt zu Kodi wechseln?"

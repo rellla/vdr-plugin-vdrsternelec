@@ -792,3 +792,20 @@ bool RestartVdr(const std::string &WorkDir, std::string &Error)
      }
   return true;
 }
+
+bool KodiSwitchAvailable(void)
+{
+  return Exists("/usr/local/bin/switch_kodi_vdr.sh");
+}
+
+bool SwitchToKodi(std::string &Error)
+{
+  // switch_kodi_vdr.path starts switch_kodi_vdr.sh when this file changes
+  std::string file = Root("/storage/.cache/switch_kodi_vdr");
+  if (!WriteTextFile(file, "START_PRG=kodi\n")) {
+     Error = file + ": " + strerror(errno);
+     return false;
+     }
+  isyslog_plg("switching to Kodi");
+  return true;
+}

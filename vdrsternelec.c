@@ -214,14 +214,15 @@ const char **cPluginVdrsternelec::SVDRPHelpPages(void)
     "    installation of driver addons, if enabled).",
     "BACKUP\n"
     "    Create a backup of the configuration now.",
-    "SYSTEM [ BOOT VDR|KODI | WEB | TRIGGERHAPPY | VTUNER | SAMPLES | MERGE | LOG | RESTART ]\n"
+    "SYSTEM [ BOOT VDR|KODI | WEB | TRIGGERHAPPY | VTUNER | SAMPLES | MERGE | LOG | RESTART | KODI ]\n"
     "    Without option, show the state of the system functions. Otherwise run\n"
     "    VDR*ELEC's install.sh in the background: BOOT VDR|KODI (-b, program\n"
     "    started after boot), WEB (-w, web components), TRIGGERHAPPY (-T),\n"
     "    VTUNER (-v, vtuner-ng, not available on all devices),\n"
     "    SAMPLES (-i, sample configuration), MERGE (-C, copy all missing\n"
     "    sample files into vdropt, a backup is created first).\n"
-    "    LOG shows the output of the last run. RESTART restarts VDR.",
+    "    LOG shows the output of the last run. RESTART restarts VDR, KODI\n"
+    "    switches to Kodi now.",
     "SERVERS\n"
     "    List the configured release servers.",
     NULL
@@ -363,6 +364,18 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
            return err.c_str();
            }
         return "Restarting VDR";
+        }
+     if (!strcasecmp(opt.c_str(), "KODI")) {
+        std::string err;
+        if (!KodiSwitchAvailable()) {
+           ReplyCode = 550;
+           return "switch_kodi_vdr.sh not found";
+           }
+        if (!SwitchToKodi(err)) {
+           ReplyCode = 550;
+           return err.c_str();
+           }
+        return "Switching to Kodi";
         }
      int action = -1;
      if (!strncasecmp(opt.c_str(), "BOOT", 4)) {

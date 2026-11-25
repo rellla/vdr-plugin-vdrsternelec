@@ -345,6 +345,9 @@ System functions (install.sh)
   Restart VDR                 Restarts VDR (e.g. after -i or -C), also
                               without install.sh. Warns if a recording is
                               running.
+  Switch to Kodi now          Uses VDR*ELEC's switch_kodi_vdr: VDR is stopped
+                              (or detached, if the output plugin supports
+                              it) and Kodi is started.
 
 install.sh runs in its own systemd unit, because -i and -C restart
 VDRCoreELEC.service, which switches to Kodi if Kodi is the boot program. The
@@ -383,7 +386,8 @@ SVDRP commands
   SYSTEM [<func>]   State of the system functions, or run one of them:
                     BOOT VDR|KODI, WEB, TRIGGERHAPPY, VTUNER, SAMPLES, MERGE (see
                     "System functions"). SYSTEM LOG shows the last output,
-                    SYSTEM RESTART restarts VDR.
+                    SYSTEM RESTART restarts VDR, SYSTEM KODI switches to
+                    Kodi now.
   SERVERS           List the configured servers.
 
 Example:

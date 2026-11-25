@@ -111,6 +111,7 @@ private:
   void AddVdrItems(void);
   eOSState Run(int Action);
   eOSState Restart(void);
+  eOSState Kodi(void);
 public:
   cMenuSystem(void);
   virtual eOSState ProcessKey(eKeys Key) override;
