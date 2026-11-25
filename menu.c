@@ -720,6 +720,7 @@ void cMenuSystem::Set(void)
   Add(new cOsdItem(cString::sprintf("%s:\t%s", tr("Status"), lastState.c_str()), osUnknown, false));
   if (!InstallScriptAvailable()) {
      Add(new cOsdItem(cString::sprintf("%s: %s", tr("install.sh not found"), PluginConfig.InstallScript), osUnknown, false));
+     AddVdrItems();
      Display();
      return;
      }
@@ -746,6 +747,7 @@ void cMenuSystem::Set(void)
          text += std::string(" (") + tr("installed") + ")";
       Add(new cSystemItem(text.c_str(), a));
       }
+  AddVdrItems();
   Add(new cOsdItem("", osUnknown, false));
   Add(new cOsdItem(cString::sprintf("%s:", tr("Last function")), osUnknown, false));
   Add(new cOsdItem(lastResult.empty() ? tr("none") : lastResult.c_str(), osUnknown, false));
@@ -758,6 +760,26 @@ void cMenuSystem::Set(void)
      }
   Display();
   lastRefresh = time(NULL);
+}
+
+void cMenuSystem::AddVdrItems(void)
+{
+  Add(new cOsdItem("", osUnknown, false));
+  Add(new cOsdItem(tr("Restart VDR"), osUser2));
+}
+
+eOSState cMenuSystem::Restart(void)
+{
+  const char *question = cRecordControls::Active() ? tr("Recording is running - restart VDR anyway?") : tr("Restart VDR now?");
+  if (!Interface->Confirm(question))
+     return osContinue;
+  std::string err;
+  if (!RestartVdr(PluginConfig.WorkDir, err)) {
+     Skins.Message(mtError, err.c_str());
+     return osContinue;
+     }
+  Skins.Message(mtInfo, tr("VDR is being restarted..."));
+  return osEnd;
 }
 
 eOSState cMenuSystem::Run(int Action)
@@ -804,6 +826,8 @@ eOSState cMenuSystem::ProcessKey(eKeys Key)
      std::string log = SystemActionLog(PluginConfig.WorkDir);
      return AddSubMenu(new cMenuText(tr("Output of install.sh"), log.empty() ? tr("no output") : log.c_str()));
      }
+  if (state == osUser2)
+     return Restart();
   if (state == osUnknown && Key == kOk) {
      cSystemItem *item = dynamic_cast<cSystemItem *>(Get(Current()));
      if (item)

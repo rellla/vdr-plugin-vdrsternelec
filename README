@@ -342,6 +342,9 @@ System functions (install.sh)
                               deleted on purpose (e.g. plugin configurations
                               in conf.d) come back! A backup is created first,
                               so this can be undone in "Backups & rollback".
+  Restart VDR                 Restarts VDR (e.g. after -i or -C), also
+                              without install.sh. Warns if a recording is
+                              running.
 
 install.sh runs in its own systemd unit, because -i and -C restart
 VDRCoreELEC.service, which switches to Kodi if Kodi is the boot program. The
@@ -379,7 +382,8 @@ SVDRP commands
   BACKUP            Create a backup now.
   SYSTEM [<func>]   State of the system functions, or run one of them:
                     BOOT VDR|KODI, WEB, TRIGGERHAPPY, VTUNER, SAMPLES, MERGE (see
-                    "System functions"). SYSTEM LOG shows the last output.
+                    "System functions"). SYSTEM LOG shows the last output,
+                    SYSTEM RESTART restarts VDR.
   SERVERS           List the configured servers.
 
 Example:

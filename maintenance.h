@@ -93,6 +93,8 @@ int RunSystemAction(int Action, const std::string &WorkDir, std::string &Output,
   ///< boot target). The output is also stored in WorkDir/install.log.
   ///< Returns the exit code of install.sh, -1 if it couldn't be run.
 std::string SystemActionLog(const std::string &WorkDir);
+bool RestartVdr(const std::string &WorkDir, std::string &Error);
+  ///< Restarts VDR (VdrStopCommand, VdrStartCommand) outside of VDR's service.
   ///< Output of the last run.
 
 #endif //__VDRSTERNELEC_MAINTENANCE_H

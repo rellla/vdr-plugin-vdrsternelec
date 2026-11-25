@@ -662,3 +662,15 @@ msgstr "vtuner-ng installieren? Danach start_vtuner.sh anpassen"
 
 msgid "vtuner-ng is not available on this system"
 msgstr "vtuner-ng ist auf diesem System nicht verfügbar"
+
+msgid "Restart VDR"
+msgstr "VDR neu starten"
+
+msgid "Recording is running - restart VDR anyway?"
+msgstr "Aufnahme läuft - VDR trotzdem neu starten?"
+
+msgid "Restart VDR now?"
+msgstr "VDR jetzt neu starten?"
+
+msgid "VDR is being restarted..."
+msgstr "VDR wird neu gestartet..."

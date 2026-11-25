@@ -108,7 +108,9 @@ private:
   std::string lastState;
   std::string lastResult;
   void Set(void);
+  void AddVdrItems(void);
   eOSState Run(int Action);
+  eOSState Restart(void);
 public:
   cMenuSystem(void);
   virtual eOSState ProcessKey(eKeys Key) override;
