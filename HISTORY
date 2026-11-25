@@ -1,6 +1,15 @@
 VDR Plugin 'vdrsternelec' Revision History
 -------------------------------------------
 
+2026-11-25: Version 0.6.3
+
+- Adapted the addon update to the CEF runtime, which VDR*ELEC split off from
+  cefbrowser: addon.cefruntime is updated together with cefbrowser (also if
+  it is not installed yet), and both are installed with install.sh -R and -c,
+  runtime first.
+- Addons are also updated from a directory or share with a releases.json:
+  they are taken from the files next to it.
+
 2026-11-24: Version 0.6.2
 
 - Fixed "Checksum mismatch" with a releases.json in a directory or share after
