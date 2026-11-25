@@ -20,6 +20,7 @@
 #include "http.h"
 #include "maintenance.h"
 #include "menu.h"
+#include "samples.h"
 #include "updater.h"
 
 #if defined(APIVERSNUM) && APIVERSNUM < 20400
@@ -226,6 +227,11 @@ const char **cPluginVdrsternelec::SVDRPHelpPages(void)
     "    sample files into vdropt, a backup is created first).\n"
     "    LOG shows the output of the last run. RESTART restarts VDR, KODI\n"
     "    switches to Kodi now.",
+    "SAMPLES [ DIFF <number> | TAKE <number> | SEEN <number>|ALL ]\n"
+    "    Without option, list the new and changed files of the sample\n"
+    "    configuration (vdropt-sample) since the last update. DIFF shows the\n"
+    "    differences to the configured file, TAKE copies the sample into the\n"
+    "    configuration, SEEN removes it from the list.",
     "SERVERS\n"
     "    List the configured release servers.",
     NULL
@@ -421,6 +427,60 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
         return err.c_str();
         }
      return cString::sprintf("%s started (see SYSTEM and SYSTEM LOG)", SystemActionCommand(action).c_str());
+     }
+  if (!strcasecmp(Command, "SAMPLES")) {
+     std::vector<cSampleChange> changes = SampleReport(PluginConfig.WorkDir);
+     std::string opt = Option ? Trim(Option) : "";
+     if (opt.empty()) {
+        if (changes.empty()) {
+           ReplyCode = 550;
+           return "No new or changed sample files";
+           }
+        std::string out;
+        const char *States[] = { "not used", "taken over", "unchanged by you", "changed by you" };
+        for (size_t i = 0; i < changes.size(); i++) {
+            int s = SampleUserState(changes[i], ConfigDir());
+            out += *cString::sprintf("%s%zu %s | %s | %s", i ? "\n" : "", i + 1, changes[i].added ? "new" : "changed", States[s], changes[i].path.c_str());
+            }
+        return out.c_str();
+        }
+     std::string word = opt.substr(0, opt.find(' '));
+     std::string arg = opt.find(' ') == std::string::npos ? "" : Trim(opt.substr(opt.find(' ')));
+     if (!strcasecmp(word.c_str(), "SEEN") && !strcasecmp(arg.c_str(), "ALL")) {
+        RemoveFromSampleReport(PluginConfig.WorkDir, "");
+        return "List cleared";
+        }
+     int n = atoi(arg.c_str());
+     if (n < 1 || n > int(changes.size())) {
+        ReplyCode = 501;
+        return "Invalid number (see SAMPLES)";
+        }
+     const cSampleChange &c = changes[n - 1];
+     if (!strcasecmp(word.c_str(), "DIFF"))
+        return SampleDiff(SampleDir(), ConfigDir(), c.path).c_str();
+     if (!strcasecmp(word.c_str(), "SEEN")) {
+        RemoveFromSampleReport(PluginConfig.WorkDir, c.path);
+        return cString::sprintf("%s removed from the list", c.path.c_str());
+        }
+     if (!strcasecmp(word.c_str(), "TAKE")) {
+        std::string err;
+        if (SampleUserState(c, ConfigDir()) != suMissing) {
+           cBackupInfo info;
+           if (!CreateBackup(PluginConfig.BackupDir, bsVdr, "sample configuration", Updater.SysInfo().version, info, err)) {
+              ReplyCode = 550;
+              return cString::sprintf("Backup failed: %s", err.c_str());
+              }
+           PruneBackups(PluginConfig.BackupDir, PluginConfig.BackupKeep);
+           }
+        if (!TakeOverSample(SampleDir(), ConfigDir(), c.path, err)) {
+           ReplyCode = 550;
+           return err.c_str();
+           }
+        isyslog_plg("sample %s copied into the configuration", c.path.c_str());
+        return cString::sprintf("%s copied into the configuration, restart VDR to use it", c.path.c_str());
+        }
+     ReplyCode = 501;
+     return "Invalid option (see HELP SAMPLES)";
      }
   if (!strcasecmp(Command, "SERVERS")) {
      std::vector<cServerEntry> servers = ServerList.Get();

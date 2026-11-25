@@ -14,6 +14,7 @@
 #include "config.h"
 #include "maintenance.h"
 #include "parsers.h"
+#include "samples.h"
 #include <string>
 #include <vector>
 #include <vdr/menuitems.h>
@@ -101,6 +102,23 @@ public:
   };
 
 // --- cMenuSystem ----------------------------------------------------------------------
+
+// --- cMenuSamples ----------------------------------------------------------------------
+
+class cMenuSamples : public cOsdMenu {
+private:
+  bool backupDone;
+  void Set(void);
+  std::vector<cSampleChange> changes;
+  const cSampleChange *CurrentChange(void);
+  eOSState TakeOver(void);
+  eOSState Seen(bool All);
+public:
+  cMenuSamples(void);
+  virtual eOSState ProcessKey(eKeys Key) override;
+  };
+
+// --- cMenuSystem -----------------------------------------------------------------------
 
 class cMenuSystem : public cOsdMenu {
 private:

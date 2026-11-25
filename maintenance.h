@@ -19,6 +19,12 @@
 
 int RunCommand(const std::vector<std::string> &Argv, std::string *Output = NULL, size_t MaxOutput = 65536);
   ///< Runs a program (without shell) and returns its exit code, -1 on errors.
+std::string SystemPath(const std::string &Path);
+  ///< Path of a system file (RootDir + Path, for tests).
+std::string SampleDir(void);
+  ///< /storage/.config/vdropt-sample
+std::string ConfigDir(void);
+  ///< /storage/.config/vdropt
 
 // --- Backups -------------------------------------------------------------------------
 

@@ -10,6 +10,9 @@
 
 #include "../json.h"
 #include "../parsers.h"
+#include "../samples.h"
+#include <stdlib.h>
+#include <sys/stat.h>
 #include "../sha256.h"
 #include <cstdio>
 #include <cstring>
@@ -676,6 +679,115 @@ static void TestMarkdown(void)
   CHECK(MarkdownToText(std::string(100000, 'x') + "\n", 1000).size() < 1100);
 }
 
+static void WriteFile(const std::string &FileName, const std::string &Content)
+{
+  FILE *f = fopen(FileName.c_str(), "w");
+  if (f) {
+     fputs(Content.c_str(), f);
+     fclose(f);
+     }
+}
+
+static std::string ReadFile(const std::string &FileName)
+{
+  std::string s;
+  FILE *f = fopen(FileName.c_str(), "r");
+  if (f) {
+     char buf[1024];
+     size_t n;
+     while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+           s.append(buf, n);
+     fclose(f);
+     }
+  return s;
+}
+
+static void TestSamples(void)
+{
+  // differences
+  CHECK_EQ(TextDiff("a\nb\nc\n", "a\nb\nc\n"), "");
+  CHECK_EQ(TextDiff("a\nb\nc\nd\ne\nf\n", "a\nb\nX\nd\ne\nf\n", 1), "@@ 2 @@\n  b\n- c\n+ X\n  d\n");
+  CHECK_EQ(TextDiff("", "new\n"), "@@ 1 @@\n+ new\n");
+  CHECK(ExcludedSample("plugins/live/css/styles.css"));
+  CHECK(ExcludedSample("plugins/epg2vdr/epg.dat"));
+  CHECK(!ExcludedSample("conf.d/live.conf"));
+  // comparing and merging
+  tSampleHashes a, b;
+  a["conf.d/vdr.conf"] = "1";
+  a["conf.d/old.conf"] = "2";
+  b["conf.d/vdr.conf"] = "3";
+  b["conf.d/old.conf"] = "2";
+  b["conf.d/new.conf"] = "4";
+  std::vector<cSampleChange> c = CompareSamples(a, b);
+  CHECK(c.size() == 2);
+  if (c.size() == 2) {
+     CHECK_EQ(c[0].path, "conf.d/new.conf");
+     CHECK(c[0].added);
+     CHECK_EQ(c[1].path, "conf.d/vdr.conf");
+     CHECK(!c[1].added);
+     CHECK_EQ(c[1].oldHash, "1");
+     }
+  tSampleHashes b2 = b;
+  b2["conf.d/vdr.conf"] = "5";
+  std::vector<cSampleChange> m = MergeSampleChanges(c, CompareSamples(b, b2));
+  CHECK(m.size() == 2);
+  if (m.size() == 2) {
+     CHECK_EQ(m[1].oldHash, "1"); // what the user saw before
+     CHECK_EQ(m[1].newHash, "5");
+     }
+  // files: first scan only creates the manifest, then changes are reported
+  char tmpl[] = "/tmp/vdrsternelec-test-XXXXXX";
+  char *dir = mkdtemp(tmpl);
+  CHECK(dir != NULL);
+  if (!dir)
+     return;
+  std::string d = dir;
+  std::string sample = d + "/vdropt-sample", config = d + "/vdropt", work = d + "/work";
+  mkdir(sample.c_str(), 0755);
+  mkdir((sample + "/conf.d").c_str(), 0755);
+  mkdir(config.c_str(), 0755);
+  mkdir((config + "/conf.d").c_str(), 0755);
+  mkdir(work.c_str(), 0755);
+  WriteFile(sample + "/conf.d/vdr.conf", "[vdr]\n-l 3\n");
+  WriteFile(config + "/conf.d/vdr.conf", "[vdr]\n-l 3\n");
+  WriteFile(sample + "/conf.d/own.conf", "[own]\n");
+  WriteFile(config + "/conf.d/own.conf", "[own]\n--mine\n");
+  CHECK(UpdateSampleReport(sample, work) == 0);
+  CHECK(SampleReport(work).empty());
+  // an update: one changed, one new, one unchanged sample
+  WriteFile(sample + "/conf.d/vdr.conf", "[vdr]\n-l 3\n--new\n");
+  WriteFile(sample + "/conf.d/own.conf", "[own]\n--other\n");
+  WriteFile(sample + "/conf.d/web.conf", "[web]\n");
+  CHECK(UpdateSampleReport(sample, work) == 3);
+  CHECK(UpdateSampleReport(sample, work) == 0); // nothing new
+  std::vector<cSampleChange> r = SampleReport(work);
+  CHECK(r.size() == 3);
+  if (r.size() == 3) {
+     CHECK_EQ(r[0].path, "conf.d/own.conf");
+     CHECK(SampleUserState(r[0], config) == suModified);
+     CHECK_EQ(r[1].path, "conf.d/vdr.conf");
+     CHECK(SampleUserState(r[1], config) == suUnchanged);
+     CHECK_EQ(r[2].path, "conf.d/web.conf");
+     CHECK(r[2].added);
+     CHECK(SampleUserState(r[2], config) == suMissing);
+     CHECK_EQ(SampleDiff(sample, config, "conf.d/vdr.conf"), "@@ 1 @@\n  [vdr]\n  -l 3\n+ --new\n");
+     CHECK_EQ(SampleDiff(sample, config, "conf.d/web.conf"), "[web]\n");
+     std::string err;
+     CHECK(TakeOverSample(sample, config, "conf.d/vdr.conf", err));
+     CHECK_EQ(ReadFile(config + "/conf.d/vdr.conf"), "[vdr]\n-l 3\n--new\n");
+     CHECK(SampleUserState(r[1], config) == suSame);
+     CHECK(TakeOverSample(sample, config, "conf.d/web.conf", err));
+     CHECK(!TakeOverSample(sample, config, "../evil", err));
+     CHECK(SampleDiff(sample, config, "../evil").empty());
+     }
+  RemoveFromSampleReport(work, "conf.d/vdr.conf");
+  CHECK(SampleReport(work).size() == 2);
+  RemoveFromSampleReport(work, "");
+  CHECK(SampleReport(work).empty());
+  std::string cmd = "rm -rf '" + d + "'";
+  CHECK(system(cmd.c_str()) == 0);
+}
+
 int main(void)
 {
   TestJson();
@@ -691,6 +803,7 @@ int main(void)
   TestBuildDate();
   TestAddons();
   TestMarkdown();
+  TestSamples();
   TestHelpers();
   TestCompare();
   TestSort();

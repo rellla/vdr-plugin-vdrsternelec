@@ -14,6 +14,7 @@
 #include "http.h"
 #include "json.h"
 #include "maintenance.h"
+#include "samples.h"
 #include "sha256.h"
 #include <algorithm>
 #include <dirent.h>
@@ -680,6 +681,18 @@ std::string cUpdater::SystemResult(void)
 {
   cMutexLock MutexLock(&mutex);
   return systemResult;
+}
+
+void cUpdater::CheckSamples(void)
+{
+  MakeDirs(PluginConfig.WorkDir, true);
+  int n = UpdateSampleReport(SampleDir(), PluginConfig.WorkDir);
+  if (n < 0)
+     esyslog_plg("can't update the report of changed sample files in %s", PluginConfig.WorkDir);
+  else if (n > 0) {
+     isyslog_plg("%d new or changed sample files", n);
+     Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%d new or changed sample files, see VDR*ELEC update"), n));
+     }
 }
 
 void cUpdater::DoSystemAction(int Action)
@@ -1455,6 +1468,7 @@ void cUpdater::Action(void)
 {
   isyslog_plg("updater thread started");
   bool startup = true;
+  bool startupDone = false;
   cTimeMs started;
   while (Running()) {
         bool check = false;
@@ -1475,6 +1489,7 @@ void cUpdater::Action(void)
              message = startupMessage;
              addons = postInstallAddons;
              postInstallAddons = false;
+             startupDone = true;
              }
           bool idle = !Working();
           if (deferredDownloadSet && idle && InWindow()) {
@@ -1517,6 +1532,11 @@ void cUpdater::Action(void)
         }
         if (!message.empty())
            Skins.QueueMessage(mtInfo, message.c_str());
+        if (startupDone) {
+           // vdrsternupgrade.sh extracts the samples before VDR starts
+           startupDone = false;
+           CheckSamples();
+           }
         if (addons) {
            eState old = State();
            std::string msg = Message();
@@ -1537,8 +1557,11 @@ void cUpdater::Action(void)
            else
               SetState(usError, std::string(tr("Backup failed")) + ": " + err);
            }
-        else if (system >= 0)
+        else if (system >= 0) {
            DoSystemAction(system);
+           if (system == saSamples || system == saMerge)
+              CheckSamples();
+           }
         else if (install)
            DoInstall(release);
         else if (check) {

@@ -686,3 +686,72 @@ msgstr "Jetzt zu Kodi wechseln?"
 
 msgid "Release notes"
 msgstr "Release-Notes"
+
+msgid "%d new or changed sample files, see VDR*ELEC update"
+msgstr "%d neue oder geänderte Beispieldateien, siehe VDR*ELEC-Update"
+
+msgid "- your file, + sample"
+msgstr "- deine Datei, + Beispiel"
+
+msgid "Button$All seen"
+msgstr "Alle gesehen"
+
+msgid "Button$Seen"
+msgstr "Gesehen"
+
+msgid "Button$Take over"
+msgstr "Übernehmen"
+
+msgid "Changes of %s are shown here after updates"
+msgstr "Änderungen in %s werden hier nach Updates angezeigt"
+
+msgid "Changes of the sample configuration..."
+msgstr "Änderungen der Beispielkonfiguration..."
+
+msgid "Copy the sample into the configuration?"
+msgstr "Beispiel in die Konfiguration kopieren?"
+
+msgid "No new or changed sample files"
+msgstr "Keine neuen oder geänderten Beispieldateien"
+
+msgid "Remove all files from this list?"
+msgstr "Alle Dateien aus der Liste entfernen?"
+
+msgid "Replace your changed file with the sample?"
+msgstr "Deine geänderte Datei durch das Beispiel ersetzen?"
+
+msgid "Sample configuration"
+msgstr "Beispielkonfiguration"
+
+msgid "Sample configuration: %d new or changed files..."
+msgstr "Beispielkonfiguration: %d neue oder geänderte Dateien..."
+
+msgid "Taken over - restart VDR to use it"
+msgstr "Übernommen - VDR neu starten, um sie zu nutzen"
+
+msgid "changed by you"
+msgstr "von dir geändert"
+
+msgid "changed"
+msgstr "geändert"
+
+msgid "differences"
+msgstr "Unterschiede"
+
+msgid "new"
+msgstr "neu"
+
+msgid "not used"
+msgstr "nicht genutzt"
+
+msgid "sample configuration"
+msgstr "Beispielkonfiguration"
+
+msgid "sample"
+msgstr "Beispiel"
+
+msgid "taken over"
+msgstr "übernommen"
+
+msgid "unchanged by you"
+msgstr "von dir unverändert"

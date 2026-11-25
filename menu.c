@@ -127,6 +127,9 @@ void cMenuUpdateMain::Set(void)
   Add(new cOsdItem(tr("Release servers..."), osUser5));
   Add(new cOsdItem(tr("Backups & rollback..."), osUser6));
   Add(new cOsdItem(tr("System functions..."), osUser7));
+  std::vector<cSampleChange> samples = SampleReport(PluginConfig.WorkDir);
+  if (!samples.empty())
+     Add(new cOsdItem(cString::sprintf(tr("Sample configuration: %d new or changed files..."), int(samples.size())), osUser8));
   std::vector<cServerResult> results = Updater.Results();
   if (!results.empty()) {
      Add(new cOsdItem(cString::sprintf("--- %s ---", tr("Available releases")), osUnknown, false));
@@ -204,6 +207,7 @@ eOSState cMenuUpdateMain::ProcessKey(eKeys Key)
     case osUser5: return AddSubMenu(new cMenuServers);
     case osUser6: return AddSubMenu(new cMenuBackups);
     case osUser7: return AddSubMenu(new cMenuSystem);
+    case osUser8: return AddSubMenu(new cMenuSamples);
     default: break;
     }
   if (state == osUnknown) {
@@ -688,6 +692,149 @@ eOSState cMenuBackups::ProcessKey(eKeys Key)
   return state;
 }
 
+// --- cMenuSamples ----------------------------------------------------------------------
+
+class cSampleItem : public cOsdItem {
+private:
+  int index;
+public:
+  cSampleItem(const char *Text, int Index) : cOsdItem(Text), index(Index) {}
+  int Index(void) const { return index; }
+  };
+
+static const char *SampleStateText(int State)
+{
+  switch (State) {
+    case suSame:      return tr("taken over");
+    case suUnchanged: return tr("unchanged by you");
+    case suModified:  return tr("changed by you");
+    default: break;
+    }
+  return tr("not used");
+}
+
+cMenuSamples::cMenuSamples(void)
+:cOsdMenu(tr("Sample configuration"), 9, 20)
+{
+  backupDone = false;
+  Set();
+}
+
+void cMenuSamples::Set(void)
+{
+  int current = Current();
+  Clear();
+  changes = SampleReport(PluginConfig.WorkDir);
+  if (changes.empty()) {
+     Add(new cOsdItem(tr("No new or changed sample files"), osUnknown, false));
+     Add(new cOsdItem("", osUnknown, false));
+     Add(new cOsdItem(cString::sprintf(tr("Changes of %s are shown here after updates"), "vdropt-sample"), osUnknown, false));
+     SetHelp(NULL);
+     }
+  else {
+     std::string config = ConfigDir();
+     for (size_t i = 0; i < changes.size(); i++) {
+         const cSampleChange &c = changes[i];
+         cString text = cString::sprintf("%s\t%s\t%s", c.added ? tr("new") : tr("changed"), SampleStateText(SampleUserState(c, config)), c.path.c_str());
+         Add(new cSampleItem(text, i));
+         }
+     SetHelp(NULL, tr("Button$Take over"), tr("Button$Seen"), tr("Button$All seen"));
+     }
+  if (current >= 0) {
+     if (current >= Count())
+        current = Count() - 1;
+     cOsdItem *item = Get(current);
+     if (item && item->Selectable())
+        SetCurrent(item);
+     }
+  Display();
+}
+
+const cSampleChange *cMenuSamples::CurrentChange(void)
+{
+  cSampleItem *item = dynamic_cast<cSampleItem *>(Get(Current()));
+  if (item && item->Index() >= 0 && item->Index() < int(changes.size()))
+     return &changes[item->Index()];
+  return NULL;
+}
+
+eOSState cMenuSamples::TakeOver(void)
+{
+  const cSampleChange *c = CurrentChange();
+  if (!c)
+     return osContinue;
+  int state = SampleUserState(*c, ConfigDir());
+  if (state == suSame)
+     return osContinue;
+  const char *question = state == suModified ? tr("Replace your changed file with the sample?") : tr("Copy the sample into the configuration?");
+  if (!Interface->Confirm(question))
+     return osContinue;
+  std::string err;
+  if (!backupDone && state != suMissing) {
+     // once per visit of this menu, the previous files can be restored
+     Skins.Message(mtStatus, tr("Creating backup..."));
+     cBackupInfo info;
+     bool ok = CreateBackup(PluginConfig.BackupDir, bsVdr, tr("sample configuration"), Updater.SysInfo().version, info, err);
+     Skins.Message(mtStatus, NULL);
+     if (!ok) {
+        Skins.Message(mtError, (std::string(tr("Backup failed")) + ": " + err).c_str());
+        return osContinue;
+        }
+     PruneBackups(PluginConfig.BackupDir, PluginConfig.BackupKeep);
+     backupDone = true;
+     }
+  if (!TakeOverSample(SampleDir(), ConfigDir(), c->path, err)) {
+     Skins.Message(mtError, err.c_str());
+     return osContinue;
+     }
+  isyslog_plg("sample %s copied into the configuration", c->path.c_str());
+  Skins.Message(mtInfo, tr("Taken over - restart VDR to use it"));
+  Set();
+  return osContinue;
+}
+
+eOSState cMenuSamples::Seen(bool All)
+{
+  const cSampleChange *c = CurrentChange();
+  if (!c)
+     return osContinue;
+  if (All) {
+     if (!Interface->Confirm(tr("Remove all files from this list?")))
+        return osContinue;
+     RemoveFromSampleReport(PluginConfig.WorkDir, "");
+     }
+  else
+     RemoveFromSampleReport(PluginConfig.WorkDir, c->path);
+  Set();
+  return osContinue;
+}
+
+eOSState cMenuSamples::ProcessKey(eKeys Key)
+{
+  eOSState state = cOsdMenu::ProcessKey(Key);
+  if (state == osUnknown && !HasSubMenu()) {
+     switch (Key) {
+       case kOk: {
+            const cSampleChange *c = CurrentChange();
+            if (c) {
+               bool configured = SampleUserState(*c, ConfigDir()) != suMissing;
+               std::string title = c->path + (configured ? std::string(" - ") + tr("differences") : std::string(" - ") + tr("sample"));
+               std::string text = SampleDiff(SampleDir(), ConfigDir(), c->path);
+               if (configured)
+                  text = std::string(tr("- your file, + sample")) + "\n\n" + text;
+               return AddSubMenu(new cMenuText(title.c_str(), text.c_str()));
+               }
+            }
+            break;
+       case kGreen:  return TakeOver();
+       case kYellow: return Seen(false);
+       case kBlue:   return Seen(true);
+       default: break;
+       }
+     }
+  return state;
+}
+
 // --- cMenuSystem ----------------------------------------------------------------------
 
 class cSystemItem : public cOsdItem {
@@ -767,6 +914,7 @@ void cMenuSystem::Set(void)
 void cMenuSystem::AddVdrItems(void)
 {
   Add(new cOsdItem("", osUnknown, false));
+  Add(new cOsdItem(tr("Changes of the sample configuration..."), osUser4));
   Add(new cOsdItem(tr("Restart VDR"), osUser2));
   if (KodiSwitchAvailable())
      Add(new cOsdItem(tr("Switch to Kodi now"), osUser3));
@@ -847,6 +995,8 @@ eOSState cMenuSystem::ProcessKey(eKeys Key)
      return Restart();
   if (state == osUser3)
      return Kodi();
+  if (state == osUser4)
+     return AddSubMenu(new cMenuSamples);
   if (state == osUnknown && Key == kOk) {
      cSystemItem *item = dynamic_cast<cSystemItem *>(Get(Current()));
      if (item)

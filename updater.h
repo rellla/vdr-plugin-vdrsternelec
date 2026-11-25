@@ -69,6 +69,7 @@ private:
   void LoadState(void);
   void SaveState(const cReleaseInfo &Release);
   void DownloadAddons(const cReleaseInfo &Release);
+  void CheckSamples(void);
   bool Fetch(const cReleaseInfo &Release, class cFileSource *Source, const std::string &FileName, std::string &Error);
   void InstallStagedAddons(bool Drivers);
   bool PrepareReboot(void);

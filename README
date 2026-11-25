@@ -326,6 +326,27 @@ installed with install.sh of the new version, runtime first, which links
 cefbrowser to its runtime and updates its service.
 
 
+Sample configuration
+--------------------
+
+VDR*ELEC extracts its sample configuration to /storage/.config/vdropt-sample
+with every update (and with install.sh -i). The plugin keeps the checksums of
+the samples and reports new and changed sample files when they change: as a
+message after VDR has started, in the update menu ("Sample configuration: ...")
+and in "System functions" -> "Changes of the sample configuration".
+
+For each file the list shows whether it is new or changed and its state in
+/storage/.config/vdropt: not used, unchanged by you (you have the previous
+sample), changed by you, or taken over. OK shows the differences between your
+file and the sample (or the sample, if you don't use it), Green copies the
+sample into the configuration (after a backup of vdropt), Yellow removes the
+file from the list, Blue removes all. Files VDR*ELEC updates itself (the web
+files of the live plugin, epg.dat) are not reported.
+
+The first time the plugin sees the samples, it only stores their checksums,
+so changes are reported from the next update on.
+
+
 System functions (install.sh)
 -----------------------------
 
@@ -397,6 +418,10 @@ SVDRP commands
                     "System functions"). SYSTEM LOG shows the last output,
                     SYSTEM RESTART restarts VDR, SYSTEM KODI switches to
                     Kodi now.
+  SAMPLES [...]     New and changed sample files (see "Sample configuration"):
+                    SAMPLES lists them, SAMPLES DIFF <n> shows the
+                    differences, SAMPLES TAKE <n> copies the sample into the
+                    configuration, SAMPLES SEEN <n>|ALL removes from the list.
   SERVERS           List the configured servers.
 
 Example:

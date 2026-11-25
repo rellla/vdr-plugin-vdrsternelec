@@ -37,6 +37,21 @@ static std::string Root(const std::string &Path)
 
 // --- Commands ----------------------------------------------------------------------
 
+std::string SystemPath(const std::string &Path)
+{
+  return Root(Path);
+}
+
+std::string SampleDir(void)
+{
+  return Root("/storage/.config/vdropt-sample");
+}
+
+std::string ConfigDir(void)
+{
+  return Root("/storage/.config/vdropt");
+}
+
 int RunCommand(const std::vector<std::string> &Argv, std::string *Output, size_t MaxOutput)
 {
   if (Argv.empty())
