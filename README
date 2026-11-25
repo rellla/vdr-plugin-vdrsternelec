@@ -300,14 +300,19 @@ If "Update installed addons" is enabled, the addons of the selected release that
 already installed are downloaded together with the update (only those
 matching the release's major version):
 
-  - addon.cefbrowser    -> /storage/browser
+  - addon.cefbrowser    -> /storage/browser (with install.sh -c)
+  - addon.cefruntime    -> /storage/browser (with install.sh -R)
   - channellogos        -> /storage
   - other addons        -> /storage/.kodi/addons
 
 Archives are checked before installing (all files below the addon's
 directory, no ".." in paths). Driver addons (driver.*) are installed right
 before the reboot, all others after the reboot if the update was installed.
-Addons that are not installed are never installed by the plugin.
+Addons that are not installed are never installed by the plugin, except the
+CEF runtime: cefbrowser needs it since it is a separate addon, so it is
+updated (or installed the first time) together with cefbrowser. Both are
+installed with install.sh of the new version, runtime first, which links
+cefbrowser to its runtime and updates its service.
 
 
 System functions (install.sh)

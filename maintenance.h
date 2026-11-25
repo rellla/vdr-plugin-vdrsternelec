@@ -57,12 +57,17 @@ bool KeepImage(const std::string &File, const std::string &Sha256, const std::st
 std::string AddonTargetDir(const std::string &Id);
   ///< Directory the addon is extracted into (it contains the folder Id).
 bool AddonInstalled(const std::string &Id);
+bool AddonWanted(const std::string &Id);
+  ///< Installed addons, and the CEF runtime if cefbrowser is installed (since
+  ///< VDR*ELEC split it off, cefbrowser needs it as a separate addon).
 bool IsDriverAddon(const std::string &Id);
   ///< Kernel driver addons (driver.*) have to match the kernel, so they are
   ///< installed before rebooting into the new version.
 bool CheckArchive(const std::string &File, const std::string &Id, std::string &Error);
   ///< All entries of the archive must be inside the folder Id.
 bool InstallAddon(const std::string &File, const std::string &Id, std::string &Error);
+  ///< cefbrowser and its CEF runtime are installed with install.sh (-c, -R),
+  ///< which also links cefbrowser to its runtime and updates its service.
 
 // --- System functions (install.sh) ---------------------------------------------------
 

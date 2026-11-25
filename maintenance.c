@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <map>
+#include <sstream>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -386,8 +387,8 @@ bool KeepImage(const std::string &File, const std::string &Sha256, const std::st
 
 std::string AddonTargetDir(const std::string &Id)
 {
-  // as installed by VDR*ELEC's install.sh (-c and -l), others are Kodi addons
-  if (Id == "addon.cefbrowser")
+  // as installed by VDR*ELEC's install.sh (-c, -R and -l), others are Kodi addons
+  if (Id == "addon.cefbrowser" || Id == "addon.cefruntime")
      return Root("/storage/browser");
   if (Id == "channellogos")
      return Root("/storage");
@@ -398,6 +399,13 @@ bool AddonInstalled(const std::string &Id)
 {
   struct stat st;
   return stat((AddonTargetDir(Id) + "/" + Id).c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+bool AddonWanted(const std::string &Id)
+{
+  if (AddonInstalled(Id))
+     return true;
+  return Id == "addon.cefruntime" && AddonInstalled("addon.cefbrowser");
 }
 
 bool IsDriverAddon(const std::string &Id)
@@ -528,10 +536,45 @@ static void ServiceControl(const std::string &Action, const std::string &Service
   RunCommand(argv);
 }
 
+static bool InstallWithScript(const std::string &File, const std::string &Id, std::string &Error)
+{
+  // install.sh -c/-R take the addon from /storage/.update (and move it away)
+  bool runtime = Id == "addon.cefruntime";
+  std::string dest = Root(runtime ? "/storage/.update/addon-cefruntime.zip" : "/storage/.update/addon-cefbrowser.zip");
+  std::string out;
+  if (RunCommand(std::vector<std::string>{ "cp", File, dest }, &out) != 0) {
+     Error = "cp: " + Trim(out);
+     return false;
+     }
+  bool restart = ServiceActive("cefbrowser.service");
+  if (restart)
+     ServiceControl("stop", "cefbrowser.service");
+  std::vector<std::string> argv = { PluginConfig.InstallScript, runtime ? "-R" : "-c" };
+  isyslog_plg("installing addon %s with %s %s", Id.c_str(), argv[0].c_str(), argv[1].c_str());
+  int rc = RunCommand(argv, &out);
+  std::istringstream lines(out);
+  std::string line;
+  while (std::getline(lines, line))
+        if (!Trim(line).empty())
+           isyslog_plg("install.sh: %s", line.c_str());
+  unlink(dest.c_str()); // left over if install.sh failed early
+  sync();
+  if (restart)
+     ServiceControl("start", "cefbrowser.service");
+  // install.sh doesn't always set an exit code, it reports problems in its output
+  if (rc != 0 || out.find("missing") != std::string::npos || out.find("exiting") != std::string::npos) {
+     Error = "install.sh " + argv[1] + " failed, see log";
+     return false;
+     }
+  return true;
+}
+
 bool InstallAddon(const std::string &File, const std::string &Id, std::string &Error)
 {
   if (!CheckArchive(File, Id, Error))
      return false;
+  if ((Id == "addon.cefbrowser" || Id == "addon.cefruntime") && InstallScriptAvailable())
+     return InstallWithScript(File, Id, Error);
   std::string target = AddonTargetDir(Id);
   if (!MakeDirs(target.c_str(), true)) {
      Error = target + ": " + strerror(errno);

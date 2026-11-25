@@ -784,7 +784,7 @@ void cUpdater::DownloadAddons(const cReleaseInfo &Release)
   bool drivers = false;
   for (size_t i = 0; i < Release.addons.size() && Running(); i++) {
       const cAddonInfo &a = Release.addons[i];
-      if (!AddonInstalled(a.id)) {
+      if (!AddonWanted(a.id)) {
          dsyslog_plg("addon %s is not installed, skipped", a.id.c_str());
          continue;
          }
@@ -850,11 +850,20 @@ void cUpdater::InstallStagedAddons(bool Drivers)
   std::string list = kv["addons"];
   std::string rest;
   std::string staging = std::string(PluginConfig.WorkDir) + "/addons";
+  std::vector<std::string> items;
   size_t pos = 0;
   while (pos < list.size()) {
         size_t comma = list.find(',', pos);
         std::string item = list.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
         pos = comma == std::string::npos ? list.size() : comma + 1;
+        // the CEF runtime first, cefbrowser checks for it
+        if (item.compare(0, 17, "addon.cefruntime:") == 0)
+           items.insert(items.begin(), item);
+        else
+           items.push_back(item);
+        }
+  for (size_t i = 0; i < items.size(); i++) {
+        const std::string &item = items[i];
         size_t colon = item.find(':');
         if (colon == std::string::npos)
            continue;
