@@ -517,6 +517,87 @@ bool ParseReleasesJson(const std::string &Json, const std::string &BaseUrl, cons
   return true;
 }
 
+// --- Release notes -----------------------------------------------------------
+
+static std::string InlineMarkdown(const std::string &s)
+{
+  std::string r;
+  for (size_t i = 0; i < s.size(); ) {
+      // [text](url) -> text
+      if (s[i] == '[') {
+         size_t close = s.find(']', i);
+         if (close != std::string::npos && close + 1 < s.size() && s[close + 1] == '(') {
+            size_t end = s.find(')', close);
+            if (end != std::string::npos) {
+               r += s.substr(i + 1, close - i - 1);
+               i = end + 1;
+               continue;
+               }
+            }
+         }
+      // emphasis and code markers
+      if (s[i] == '*' || s[i] == '`' || (s[i] == '_' && i + 1 < s.size() && s[i + 1] == '_')) {
+         i += (s[i] == '_') ? 2 : 1;
+         continue;
+         }
+      r += s[i++];
+      }
+  return r;
+}
+
+std::string MarkdownToText(const std::string &Markdown, size_t MaxSize)
+{
+  std::string out;
+  int blank = 0;
+  size_t pos = 0;
+  while (pos < Markdown.size() && out.size() < MaxSize) {
+        size_t nl = Markdown.find('\n', pos);
+        std::string line = Markdown.substr(pos, nl == std::string::npos ? std::string::npos : nl - pos);
+        pos = nl == std::string::npos ? Markdown.size() : nl + 1;
+        if (!line.empty() && line[line.size() - 1] == '\r')
+           line.erase(line.size() - 1);
+        std::string t = Trim(line);
+        // table separator rows and horizontal rules
+        if (!t.empty() && t.find_first_not_of("|-: ") == std::string::npos)
+           continue;
+        if (t.size() > 1 && t[0] == '|') {
+           // table row: cells separated by blanks
+           std::string row;
+           size_t p = 1;
+           while (p < t.size()) {
+                 size_t bar = t.find('|', p);
+                 std::string cell = Trim(t.substr(p, bar == std::string::npos ? std::string::npos : bar - p));
+                 if (!cell.empty())
+                    row += (row.empty() ? "" : "  ") + cell;
+                 if (bar == std::string::npos)
+                    break;
+                 p = bar + 1;
+                 }
+           t = row;
+           }
+        else {
+           while (!t.empty() && t[0] == '#')
+                 t.erase(0, 1);
+           t = Trim(t);
+           if (t.size() > 1 && (t[0] == '-' || t[0] == '*' || t[0] == '+') && t[1] == ' ')
+              t = "- " + Trim(t.substr(2));
+           }
+        t = InlineMarkdown(t);
+        if (t.empty()) {
+           if (!out.empty())
+              blank++;
+           continue;
+           }
+        if (blank && !out.empty())
+           out += "\n";
+        blank = 0;
+        out += t + "\n";
+        }
+  if (out.size() > MaxSize)
+     out = out.substr(0, MaxSize) + "...\n";
+  return Trim(out);
+}
+
 // --- GitHub ------------------------------------------------------------------
 
 static void ParseGithubRelease(const cJsonValue &Rel, const std::string &Arch, const std::string &ChannelFilter, const std::string &Filter, std::vector<cReleaseInfo> &Releases)
@@ -531,6 +612,7 @@ static void ParseGithubRelease(const cJsonValue &Rel, const std::string &Arch, c
      return;
   const cJsonValue *pre = Rel.Get("prerelease");
   time_t published = ParseTimestamp(Rel.GetString("published_at"));
+  std::string notes = MarkdownToText(Rel.GetString("body"));
   const cJsonValue *assets = Rel.Get("assets");
   if (!assets || !assets->IsArray())
      return;
@@ -571,6 +653,7 @@ static void ParseGithubRelease(const cJsonValue &Rel, const std::string &Arch, c
       if (!r.timestamp)
          r.timestamp = published;
       r.prerelease = pre && pre->Bool();
+      r.notes = notes;
       std::string digest = a.GetString("digest");
       if (StartsWith(digest, "sha256:") && IsHexDigest(digest.substr(7)))
          r.sha256 = Lower(digest.substr(7));

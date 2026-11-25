@@ -261,6 +261,14 @@ selected by the automatic download and refused by INSTALL, unless "Allow
 change of major version" is enabled.
 
 
+Releases
+--------
+
+The update menu lists the releases found by the last check. OK downloads the
+selected release, Blue shows its details: version, build date, size, file,
+checksum and, for GitHub releases, the release notes (also via SVDRP NOTES).
+
+
 Backups and rollback
 --------------------
 
@@ -377,6 +385,7 @@ SVDRP commands
   STAT              Installed version, build dates and state of the updater.
   CHECK             Check all enabled servers (runs in the background).
   LIST [NEW]        Releases found by the last check (NEW: only newer ones).
+  NOTES <number>    Show the release notes of a release (GitHub only).
   INSTALL <number>  Download and verify release <number> (see LIST).
   CANCEL            Cancel a running download.
   DISCARD           Remove a downloaded, not yet installed update.

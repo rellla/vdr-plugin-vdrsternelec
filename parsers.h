@@ -44,8 +44,13 @@ struct cReleaseInfo {
   bool prerelease;       ///< marked as pre-release (GitHub)
   bool local;            ///< file in a local directory (url is file://)
   std::vector<cAddonInfo> addons; ///< addons belonging to this release (one per id)
+  std::string notes;     ///< release notes as plain text (GitHub), may be empty
   cReleaseInfo(void) : size(-1), timestamp(0), prerelease(false), local(false) {}
   };
+
+std::string MarkdownToText(const std::string &Markdown, size_t MaxSize = 32768);
+  ///< Simple conversion of release notes for the OSD: removes markup of
+  ///< headings, emphasis, links and tables (cells separated by blanks).
 
 // --- System information ------------------------------------------------------
 

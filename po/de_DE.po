@@ -683,3 +683,6 @@ msgstr "Aufnahme läuft - trotzdem zu Kodi wechseln?"
 
 msgid "Switch to Kodi now?"
 msgstr "Jetzt zu Kodi wechseln?"
+
+msgid "Release notes"
+msgstr "Release-Notes"

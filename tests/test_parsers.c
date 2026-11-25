@@ -171,6 +171,7 @@ static void TestGithub(void)
 {
   const char *json =
     "[{\"tag_name\": \"nightly\", \"draft\": false, \"prerelease\": true, \"published_at\": \"2026-10-20T10:00:00Z\",\n"
+    "  \"body\": \"## Notes\\r\\n| Status | Device |\\r\\n| --- | --- |\\r\\n| ok | RPi4 |\",\n"
     "  \"assets\": [\n"
     "   {\"name\": \"LibreELEC-RPi4.aarch64-13.0-devel-20261020103000-abc1234.tar\", \"size\": 123, \"updated_at\": \"2026-10-20T11:00:00Z\",\n"
     "    \"browser_download_url\": \"https://github.com/o/r/releases/download/nightly/LibreELEC-RPi4.aarch64-13.0-devel-20261020103000-abc1234.tar\",\n"
@@ -194,6 +195,8 @@ static void TestGithub(void)
      CHECK(r[1].sha256.empty());
      CHECK_EQ(r[1].sha256Url, "https://x/sum");
      CHECK(r[1].timestamp == ParseTimestamp("2026-10-20T10:00:00Z"));
+     CHECK_EQ(r[0].notes, "Notes\nStatus  Device\nok  RPi4");
+     CHECK_EQ(r[1].notes, r[0].notes);
      }
   r.clear();
   CHECK(ParseGithubReleases(json, "RPi4.aarch64", "other", "", r, err));
@@ -660,6 +663,19 @@ static void TestSort(void)
   CHECK_EQ(v[3].label, "b");
 }
 
+static void TestMarkdown(void)
+{
+  std::string md = "## Changes\r\n\r\n* **New** [cefbrowser](https://github.com/x) runtime\r\n\r\n\r\n"
+                   "----------------------------------------------------------------------------\n"
+                   "| Status  | Distro | Project | Device | Revision |\n"
+                   "| ------- | ------ | ------- | ------ | -------- |\n"
+                   "| :white_check_mark: | LE13-RPi4 | RPi | RPi4 | [master@abc1234](https://github.com/LibreELEC/LibreELEC.tv/tree/abc1234) |\n";
+  CHECK_EQ(MarkdownToText(md), "Changes\n\n- New cefbrowser runtime\n\nStatus  Distro  Project  Device  Revision\n:white_check_mark:  LE13-RPi4  RPi  RPi4  master@abc1234");
+  CHECK_EQ(MarkdownToText(""), "");
+  CHECK_EQ(MarkdownToText("file_name.tar"), "file_name.tar");
+  CHECK(MarkdownToText(std::string(100000, 'x') + "\n", 1000).size() < 1100);
+}
+
 int main(void)
 {
   TestJson();
@@ -674,6 +690,7 @@ int main(void)
   TestLocalJson();
   TestBuildDate();
   TestAddons();
+  TestMarkdown();
   TestHelpers();
   TestCompare();
   TestSort();

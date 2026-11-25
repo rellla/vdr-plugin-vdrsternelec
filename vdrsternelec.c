@@ -202,6 +202,9 @@ const char **cPluginVdrsternelec::SVDRPHelpPages(void)
     "    List the releases found by the last check. With NEW, only releases\n"
     "    newer than the installed one are listed. Columns: number, mark\n"
     "    (* newer, = installed), server, channel, version, file name.",
+    "NOTES <number>\n"
+    "    Show the release notes of the release with the given number (see LIST),\n"
+    "    if the server provides them (GitHub).",
     "INSTALL <number>\n"
     "    Download and verify the release with the given number (see LIST)\n"
     "    into the update directory. The update is installed on the next reboot.",
@@ -284,6 +287,19 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
         return onlyNew ? "No newer releases found" : "No releases found";
         }
      return out.c_str();
+     }
+  if (!strcasecmp(Command, "NOTES")) {
+     int n = Option ? atoi(Option) : 0;
+     std::vector<cReleaseInfo> releases = Updater.Releases();
+     if (n < 1 || n > int(releases.size())) {
+        ReplyCode = 501;
+        return "Invalid release number (see LIST)";
+        }
+     if (releases[n - 1].notes.empty()) {
+        ReplyCode = 550;
+        return "No release notes";
+        }
+     return releases[n - 1].notes.c_str();
      }
   if (!strcasecmp(Command, "INSTALL")) {
      int n = Option ? atoi(Option) : 0;

@@ -344,6 +344,8 @@ eOSState cMenuReleases::Info(void)
      tr("Board"), r->board.empty() ? "-" : r->board.c_str(),
      tr("File"), r->name.c_str(),
      tr("Checksum (SHA-256)"), checksum.c_str());
+  if (!r->notes.empty())
+     text = cString::sprintf("%s\n\n%s:\n%s", *text, tr("Release notes"), r->notes.c_str());
   return AddSubMenu(new cMenuText(r->label.c_str(), text));
 }
 
