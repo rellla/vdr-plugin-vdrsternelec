@@ -1,6 +1,20 @@
 VDR Plugin 'vdrsternelec' Revision History
 -------------------------------------------
 
+2026-11-25: Version 0.7.0
+
+- New system functions: install vtuner-ng (install.sh -v, only offered if
+  the system contains it), restart VDR and switch to Kodi now (also via
+  SVDRP SYSTEM VTUNER, RESTART and KODI).
+- The release details show the release notes of GitHub releases (also via
+  SVDRP NOTES).
+- New and changed files of the sample configuration (vdropt-sample) are
+  reported after an update or install.sh -i, with their state in vdropt.
+  The differences can be shown and a sample can be taken over after a
+  backup (menu "Sample configuration", SVDRP SAMPLES).
+- Addons of the installed version can be installed or updated on request
+  (menu "Addons", SVDRP ADDONS).
+
 2026-11-25: Version 0.6.3
 
 - Adapted the addon update to the CEF runtime, which VDR*ELEC split off from
