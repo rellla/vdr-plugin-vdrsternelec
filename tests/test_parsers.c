@@ -515,6 +515,31 @@ static void TestAddons(void)
   CHECK(InTimeWindow(2300, 100, 30));
   CHECK(!InTimeWindow(2300, 100, 100));
   CHECK(!InTimeWindow(2300, 100, 1200));
+  {
+    // addons from a directory listing (also used with a releases.json there)
+    std::vector<cLocalFile> files;
+    const char *n[] = { "releases.json", "LibreELEC-RPi4.aarch64-13.0-nightly-20261124-abcdef1.tar",
+                        "LibreELEC-RPi4.aarch64-13.0-nightly-20261124-abcdef1.tar.sha256",
+                        "LE-RPi4.aarch64-addon.cefruntime-13.0.1.zip", "LE-RPi4.aarch64-addon.cefruntime-13.0.1.zip.sha256",
+                        "LE-RPi5.aarch64-yt-dlp-13.0.1.zip", "SHA256SUMS", "LE-RPi4.aarch64-yt-dlp-13.0.2.zip" };
+    for (size_t i = 0; i < sizeof(n) / sizeof(n[0]); i++) {
+        cLocalFile f;
+        f.name = n[i];
+        f.size = 1000;
+        f.mtime = 0;
+        files.push_back(f);
+        }
+    std::vector<cAddonInfo> a = LocalAddons(files, "file:///storage/nfs/releases", "RPi4.aarch64");
+    CHECK(a.size() == 2);
+    if (a.size() == 2) {
+       CHECK_EQ(a[0].id, "addon.cefruntime");
+       CHECK_EQ(a[0].url, "file:///storage/nfs/releases/LE-RPi4.aarch64-addon.cefruntime-13.0.1.zip");
+       CHECK_EQ(a[0].sha256Url, "file:///storage/nfs/releases/LE-RPi4.aarch64-addon.cefruntime-13.0.1.zip.sha256");
+       CHECK_EQ(a[1].id, "yt-dlp");
+       CHECK_EQ(a[1].sha256Url, "file:///storage/nfs/releases/SHA256SUMS");
+       }
+    CHECK(LocalAddons(files, "http://example.com/", "RPi4.aarch64").empty());
+  }
 }
 
 static void TestHelpers(void)

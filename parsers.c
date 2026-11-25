@@ -769,10 +769,11 @@ bool IsFileSourceUrl(const std::string &Url)
   return StartsWith(Url, "file:///") || StartsWith(Url, "smb://");
 }
 
-bool ParseLocalDirectory(const std::vector<cLocalFile> &Files, const std::string &BaseUrl, const std::string &Arch, const std::string &Filter, const std::string &Channel, std::vector<cReleaseInfo> &Releases)
+std::vector<cAddonInfo> LocalAddons(const std::vector<cLocalFile> &Files, const std::string &BaseUrl, const std::string &Arch)
 {
+  std::vector<cAddonInfo> addons;
   if (!IsFileSourceUrl(BaseUrl))
-     return false;
+     return addons;
   std::string dir = BaseUrl;
   if (dir[dir.size() - 1] != '/')
      dir += "/";
@@ -780,8 +781,6 @@ bool ParseLocalDirectory(const std::vector<cLocalFile> &Files, const std::string
   for (size_t i = 0; i < Files.size(); i++)
       names.insert(Files[i].name);
   std::string list = ChecksumList(names);
-  size_t first = Releases.size();
-  std::vector<cAddonInfo> addons;
   for (size_t i = 0; i < Files.size(); i++) {
       const cLocalFile &f = Files[i];
       cAddonInfo ad;
@@ -794,8 +793,25 @@ bool ParseLocalDirectory(const std::vector<cLocalFile> &Files, const std::string
          else if (!list.empty())
             ad.sha256Url = dir + EncodePath(list);
          addons.push_back(ad);
-         continue;
          }
+      }
+  return addons;
+}
+
+bool ParseLocalDirectory(const std::vector<cLocalFile> &Files, const std::string &BaseUrl, const std::string &Arch, const std::string &Filter, const std::string &Channel, std::vector<cReleaseInfo> &Releases)
+{
+  if (!IsFileSourceUrl(BaseUrl))
+     return false;
+  std::string dir = BaseUrl;
+  if (dir[dir.size() - 1] != '/')
+     dir += "/";
+  std::set<std::string> names;
+  for (size_t i = 0; i < Files.size(); i++)
+      names.insert(Files[i].name);
+  std::string list = ChecksumList(names);
+  size_t first = Releases.size();
+  for (size_t i = 0; i < Files.size(); i++) {
+      const cLocalFile &f = Files[i];
       if (!IsUpdateFile(f.name) || !MatchesArch(f.name, Arch, Filter))
          continue;
       cReleaseInfo r;
@@ -812,7 +828,7 @@ bool ParseLocalDirectory(const std::vector<cLocalFile> &Files, const std::string
       r.label = LabelFromName(f.name, Arch);
       Releases.push_back(r);
       }
-  AttachAddons(Releases, first, addons);
+  AttachAddons(Releases, first, LocalAddons(Files, BaseUrl, Arch));
   return true;
 }
 

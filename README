@@ -298,7 +298,10 @@ Addons
 
 If "Update installed addons" is enabled, the addons of the selected release that are
 already installed are downloaded together with the update (only those
-matching the release's major version):
+matching the release's major version). They come from the same source as the
+update: the assets of the GitHub release, or the files in the directory,
+share or HTTP directory listing (also if there is a releases.json, which has
+no addons):
 
   - addon.cefbrowser    -> /storage/browser (with install.sh -c)
   - addon.cefruntime    -> /storage/browser (with install.sh -R)

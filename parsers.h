@@ -92,6 +92,9 @@ struct cLocalFile {
   time_t mtime;
   };
 
+std::vector<cAddonInfo> LocalAddons(const std::vector<cLocalFile> &Files, const std::string &BaseUrl, const std::string &Arch);
+  ///< The addons of the architecture Arch among Files (a directory listing of
+  ///< BaseUrl), for AttachAddons().
 bool ParseLocalDirectory(const std::vector<cLocalFile> &Files, const std::string &BaseUrl, const std::string &Arch, const std::string &Filter, const std::string &Channel, std::vector<cReleaseInfo> &Releases);
   ///< Builds the releases from the files of a local directory or an SMB
   ///< share. BaseUrl is the URL of the directory (file:///... or smb://...).

@@ -1051,7 +1051,15 @@ static bool FetchFileSource(const cServerEntry &Server, const std::string &Arch,
      std::string data;
      FromJson = true;
      dsyslog_plg("reading %s", RedactUrl(jsonUrl).c_str());
+     size_t first = Releases.size();
      ok = src->Read(jsonUrl, data, 32 * 1024 * 1024, Error) && ParseReleasesJson(data, jsonUrl, Arch, Server.channel, Board, Releases, Error, true);
+     if (ok) {
+        // releases.json has no addons, take them from the directory
+        std::string err;
+        if (files.empty() && !src->List(dirUrl, files, err))
+           dsyslog_plg("no addons from %s: %s", RedactUrl(dirUrl).c_str(), err.c_str());
+        AttachAddons(Releases, first, LocalAddons(files, dirUrl, Arch));
+        }
      }
   else if (ok)
      ok = ParseLocalDirectory(files, dirUrl, Arch, Server.filter, Server.name, Releases);
