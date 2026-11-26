@@ -1137,6 +1137,7 @@ void cMenuSetupVdrsternelec::Set(void)
      Add(new cMenuEditIntItem(cString::sprintf("  %s", tr("Idle time before reboot (min)")), &config.IdleMinutes, 1, 24 * 60));
   Add(new cMenuEditTimeItem(tr("Automatic actions from"), &config.WindowStart));
   Add(new cMenuEditTimeItem(tr("Automatic actions until"), &config.WindowEnd));
+  Add(new cMenuEditIntItem(tr("Download limit (KB/s)"), &config.LimitKBps, 0, 1000000, tr("none")));
   Add(new cMenuEditIntItem(tr("Download limit while recording (KB/s)"), &config.ThrottleKBps, 0, 1000000, tr("none")));
   AddSection(tr("Safety"));
   Add(new cMenuEditBoolItem(tr("Require checksum"), &config.RequireChecksum));
@@ -1206,6 +1207,7 @@ void cMenuSetupVdrsternelec::Store(void)
   SetupStore("Board", config.Board);
   SetupStore("AllowMajorUpgrade", config.AllowMajorUpgrade);
   SetupStore("ThrottleKBps", config.ThrottleKBps);
+  SetupStore("LimitKBps", config.LimitKBps);
   SetupStore("WindowStart", config.WindowStart);
   SetupStore("WindowEnd", config.WindowEnd);
   SetupStore("BackupBeforeUpdate", config.BackupBeforeUpdate);

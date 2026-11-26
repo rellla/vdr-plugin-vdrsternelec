@@ -38,11 +38,21 @@ cUpdater Updater;
 class cDownloadProgress : public cHttpProgress {
 private:
   cUpdater *updater;
-  bool throttling;
+  long long throttling; ///< current limit in bytes/s, 0 = none
   cTimeMs window;
   long long windowBytes;
+  long long Limit(void)
+  {
+    // the general limit (keeps e.g. a file server responsive), and a lower
+    // one while recording (shared network, e.g. SAT>IP)
+    long long limit = PluginConfig.LimitKBps * 1024LL;
+    long long recording = updater->recording ? PluginConfig.ThrottleKBps * 1024LL : 0;
+    if (recording > 0 && (limit == 0 || recording < limit))
+       limit = recording;
+    return limit;
+  }
 public:
-  cDownloadProgress(cUpdater *Updater) : updater(Updater), throttling(false), windowBytes(0) {}
+  cDownloadProgress(cUpdater *Updater) : updater(Updater), throttling(0), windowBytes(0) {}
   virtual bool Progress(long long Now, long long Total)
   {
     {
@@ -51,20 +61,18 @@ public:
       if (Total > 0)
          updater->dlTotal = Total;
     }
-    // limit the download rate while recording (shared network, e.g. SAT>IP)
-    long long limit = PluginConfig.ThrottleKBps * 1024LL;
-    bool throttle = limit > 0 && updater->recording;
-    if (throttle != throttling || window.Elapsed() > 30000) {
-       throttling = throttle;
+    long long limit = Limit();
+    if (limit != throttling || window.Elapsed() > 30000) {
+       throttling = limit;
        window.Set();
        windowBytes = Now;
        }
-    if (throttling) {
+    if (limit > 0) {
        // wait until the average rate in this window is within the limit
        for (;;) {
            long long allowed = limit * (long long)window.Elapsed() / 1000;
            long long excess = (Now - windowBytes) - allowed;
-           if (excess <= 0 || updater->abortDownload || !updater->Running() || !updater->recording)
+           if (excess <= 0 || updater->abortDownload || !updater->Running() || Limit() != limit)
               break;
            cCondWait::SleepMs(int(std::min(excess * 1000 / limit + 1, 200LL)));
            }
