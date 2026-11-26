@@ -216,8 +216,16 @@ Automatic
   Automatic actions until     automatic reboot (e.g. 02:00 - 05:00; the window
                               may span midnight). Equal times mean "always".
                               Manual actions are not restricted.
+  Download limit (KB/s)       Limit the download rate (KB/s) of all downloads
+                              and copies. 0 = no limit. Useful if the update
+                              source is on a server that VDR also uses, e.g.
+                              a share (SMB or NFS) on the server with the
+                              recordings: VDR accesses the video directory
+                              from its main thread, so a fast copy that keeps
+                              the server busy can make the OSD hang.
   Download limit while        Limit the download rate (KB/s) while VDR is
-  recording (KB/s)            recording. 0 = no limit.
+  recording (KB/s)            recording. 0 = no limit. The lower of both
+                              limits applies.
 
 Safety
   Require checksum            Refuse update files without checksum.

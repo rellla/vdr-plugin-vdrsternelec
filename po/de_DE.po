@@ -800,3 +800,6 @@ msgstr "nicht installiert"
 
 msgid "only for the installed version"
 msgstr "nur für die installierte Version"
+
+msgid "Download limit (KB/s)"
+msgstr "Download-Limit (KB/s)"

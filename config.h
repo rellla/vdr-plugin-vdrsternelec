@@ -39,6 +39,7 @@ public:
   char RebootCommand[256];
   int AllowMajorUpgrade;    ///< offer releases with another major version (e.g. 12 -> 13)
   int ThrottleKBps;         ///< download limit while recording, 0 = none
+  int LimitKBps;            ///< download limit (always), 0 = none
   int WindowStart;          ///< hhmm, automatic downloads and reboots only in this window
   int WindowEnd;            ///< hhmm, WindowStart == WindowEnd: always
   int BackupBeforeUpdate;   ///< create a backup before rebooting into an update
