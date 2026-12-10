@@ -1,6 +1,11 @@
 VDR Plugin 'vdrsternelec' Revision History
 -------------------------------------------
 
+2026-11-26: Version 0.7.1
+
+- New option "Download limit (KB/s)" for all downloads and copies, e.g. to
+  keep a server responsive that also holds the recordings.
+
 2026-11-25: Version 0.7.0
 
 - New system functions: install vtuner-ng (install.sh -v, only offered if

@@ -37,6 +37,7 @@ cPluginConfig::cPluginConfig(void)
   strn0cpy(RebootCommand, DEFAULT_REBOOT_COMMAND, sizeof(RebootCommand));
   AllowMajorUpgrade = 0;
   ThrottleKBps = 0;
+  LimitKBps = 0;
   WindowStart = 0;
   WindowEnd = 0;
   BackupBeforeUpdate = 1;
@@ -75,6 +76,7 @@ bool cPluginConfig::SetupParse(const char *Name, const char *Value)
   else if (!strcasecmp(Name, "Board"))             strn0cpy(Board, Value, sizeof(Board));
   else if (!strcasecmp(Name, "AllowMajorUpgrade")) AllowMajorUpgrade = atoi(Value);
   else if (!strcasecmp(Name, "ThrottleKBps"))      ThrottleKBps = constrain(atoi(Value), 0, 1000000);
+  else if (!strcasecmp(Name, "LimitKBps"))         LimitKBps = constrain(atoi(Value), 0, 1000000);
   else if (!strcasecmp(Name, "WindowStart"))       WindowStart = constrain(atoi(Value), 0, 2359);
   else if (!strcasecmp(Name, "WindowEnd"))         WindowEnd = constrain(atoi(Value), 0, 2359);
   else if (!strcasecmp(Name, "BackupBeforeUpdate")) BackupBeforeUpdate = atoi(Value);
