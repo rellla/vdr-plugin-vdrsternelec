@@ -868,7 +868,9 @@ eOSState cMenuSamples::TakeOver(void)
      PruneBackups(PluginConfig.BackupDir, PluginConfig.BackupKeep);
      backupDone = true;
      }
-  if (!TakeOverSample(SampleDir(), ConfigDir(), c->path, err)) {
+  std::string sample;
+  int mode;
+  if (!ReadSample(c->path, sample, mode, err) || !TakeOverSample(sample, mode, ConfigDir(), c->path, err)) {
      Skins.Message(mtError, err.c_str());
      return osContinue;
      }
@@ -904,7 +906,9 @@ eOSState cMenuSamples::ProcessKey(eKeys Key)
             if (c) {
                bool configured = SampleUserState(*c, ConfigDir()) != suMissing;
                std::string title = c->path + (configured ? std::string(" - ") + tr("differences") : std::string(" - ") + tr("sample"));
-               std::string text = SampleDiff(SampleDir(), ConfigDir(), c->path);
+               std::string sample, err;
+               int mode;
+               std::string text = ReadSample(c->path, sample, mode, err) ? SampleDiff(sample, ConfigDir(), c->path) : err;
                if (configured)
                   text = std::string(tr("- your file, + sample")) + "\n\n" + text;
                return AddSubMenu(new cMenuText(title.c_str(), text.c_str()));

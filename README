@@ -351,6 +351,12 @@ the samples and reports new and changed sample files when they change: as a
 message after VDR has started, in the update menu ("Sample configuration: ...")
 and in "System functions" -> "Changes of the sample configuration".
 
+The plugin reads the samples from the image (/usr/local/config/
+*-sample-config.zip), not from vdropt-sample: install.sh -C copies the
+configuration into vdropt-sample, so it doesn't contain the samples any more
+afterwards. Only the directories of the zip files are read (checksum and size
+of each file), a file is extracted when it is shown or taken over.
+
 For each file the list shows whether it is new or changed and its state in
 /storage/.config/vdropt: not used, unchanged by you (you have the previous
 sample), changed by you, or taken over. OK shows the differences between your
