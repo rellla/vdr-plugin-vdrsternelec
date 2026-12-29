@@ -11,6 +11,7 @@
 #ifndef __VDRSTERNELEC_MAINTENANCE_H
 #define __VDRSTERNELEC_MAINTENANCE_H
 
+#include "samples.h"
 #include <string>
 #include <time.h>
 #include <vector>
@@ -23,6 +24,11 @@ std::string SystemPath(const std::string &Path);
   ///< Path of a system file (RootDir + Path, for tests).
 std::string SampleDir(void);
   ///< /storage/.config/vdropt-sample
+bool SampleHashes(tSampleHashes &Hashes, std::string &Error);
+  ///< Checksums of the samples in the image's sample zips (not vdropt-sample,
+  ///< install.sh -C copies the configuration into it).
+bool ReadSample(const std::string &Path, std::string &Content, int &Mode, std::string &Error);
+  ///< Extracts one sample from the image's sample zips.
 std::string ConfigDir(void);
   ///< /storage/.config/vdropt
 

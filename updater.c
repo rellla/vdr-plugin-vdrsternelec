@@ -791,7 +791,14 @@ void cUpdater::DoAddonInstall(const cReleaseInfo &Release, const std::string &Id
 void cUpdater::CheckSamples(void)
 {
   MakeDirs(PluginConfig.WorkDir, true);
-  int n = UpdateSampleReport(SampleDir(), PluginConfig.WorkDir);
+  tSampleHashes samples;
+  std::string err;
+  if (!SampleHashes(samples, err)) {
+     if (!err.empty())
+        esyslog_plg("can't read the sample configuration: %s", err.c_str());
+     return;
+     }
+  int n = samples.empty() ? 0 : UpdateSampleReport(samples, PluginConfig.WorkDir);
   if (n < 0)
      esyslog_plg("can't update the report of changed sample files in %s", PluginConfig.WorkDir);
   else if (n > 0) {

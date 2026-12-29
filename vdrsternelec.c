@@ -491,8 +491,15 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
         return "Invalid number (see SAMPLES)";
         }
      const cSampleChange &c = changes[n - 1];
-     if (!strcasecmp(word.c_str(), "DIFF"))
-        return SampleDiff(SampleDir(), ConfigDir(), c.path).c_str();
+     if (!strcasecmp(word.c_str(), "DIFF")) {
+        std::string sample, err;
+        int mode;
+        if (!ReadSample(c.path, sample, mode, err)) {
+           ReplyCode = 550;
+           return err.c_str();
+           }
+        return SampleDiff(sample, ConfigDir(), c.path).c_str();
+        }
      if (!strcasecmp(word.c_str(), "SEEN")) {
         RemoveFromSampleReport(PluginConfig.WorkDir, c.path);
         return cString::sprintf("%s removed from the list", c.path.c_str());
@@ -507,7 +514,9 @@ cString cPluginVdrsternelec::SVDRPCommand(const char *Command, const char *Optio
               }
            PruneBackups(PluginConfig.BackupDir, PluginConfig.BackupKeep);
            }
-        if (!TakeOverSample(SampleDir(), ConfigDir(), c.path, err)) {
+        std::string sample;
+        int mode;
+        if (!ReadSample(c.path, sample, mode, err) || !TakeOverSample(sample, mode, ConfigDir(), c.path, err)) {
            ReplyCode = 550;
            return err.c_str();
            }

@@ -47,6 +47,79 @@ std::string SampleDir(void)
   return Root("/storage/.config/vdropt-sample");
 }
 
+// The samples come from the image (<plugin>-sample-config.zip), VDR*ELEC
+// extracts them to vdropt-sample with every update. install.sh -C copies the
+// configuration into vdropt-sample, so the plugin reads them from the zips.
+
+static std::vector<std::string> SampleZips(void)
+{
+  std::vector<std::string> zips;
+  std::string dir = Root("/usr/local/config");
+  DIR *d = opendir(dir.c_str());
+  if (d) {
+     struct dirent *e;
+     while ((e = readdir(d)) != NULL) {
+           std::string n = e->d_name;
+           if (n.size() > 18 && n.compare(n.size() - 18, 18, "-sample-config.zip") == 0)
+              zips.push_back(dir + "/" + n);
+           }
+     closedir(d);
+     }
+  std::sort(zips.begin(), zips.end()); // like "ls *-sample-config.zip"
+  return zips;
+}
+
+bool SampleHashes(tSampleHashes &Hashes, std::string &Error)
+{
+  std::vector<std::string> zips = SampleZips();
+  if (zips.empty())
+     return ScanSamples(SampleDir(), Hashes); // no image samples (tests)
+  return ScanSampleZips(zips, Hashes, NULL, Error);
+}
+
+bool ReadSample(const std::string &Path, std::string &Content, int &Mode, std::string &Error)
+{
+  Content.clear();
+  Mode = 0644;
+  std::vector<std::string> zips = SampleZips();
+  if (zips.empty()) {
+     std::string file = SampleDir() + "/" + Path;
+     FILE *f = fopen(file.c_str(), "rb");
+     if (!f) {
+        Error = file + ": " + strerror(errno);
+        return false;
+        }
+     char buf[65536];
+     size_t n;
+     while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+           Content.append(buf, n);
+     fclose(f);
+     return true;
+     }
+  tSampleHashes hashes;
+  std::map<std::string, std::string> source;
+  if (!ScanSampleZips(zips, hashes, &source, Error))
+     return false;
+  if (!hashes.count(Path)) {
+     Error = Path + ": no such sample";
+     return false;
+     }
+  std::string zip = source[Path];
+  std::vector<cZipEntry> entries;
+  if (ReadZipDirectory(zip, entries, Error)) {
+     for (size_t i = 0; i < entries.size(); i++)
+         if (entries[i].name == "storage/.config/vdropt-sample/" + Path)
+            Mode = entries[i].mode;
+     }
+  // unzip writes errors to the same output, the checksum tells them apart
+  if (RunCommand(std::vector<std::string>{ "unzip", "-p", zip, "storage/.config/vdropt-sample/" + Path }, &Content, 16 * 1024 * 1024) != 0 || TextChecksum(Content) != hashes[Path]) {
+     Error = "can't extract " + Path + " from " + zip;
+     Content.clear();
+     return false;
+     }
+  return true;
+}
+
 std::string ConfigDir(void)
 {
   return Root("/storage/.config/vdropt");
