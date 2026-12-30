@@ -69,6 +69,13 @@ bool KeepImage(const std::string &File, const std::string &Sha256, const std::st
 std::string AddonTargetDir(const std::string &Id);
   ///< Directory the addon is extracted into (it contains the folder Id).
 bool AddonInstalled(const std::string &Id);
+  ///< Also as service.<Id>, see AddonIds().
+std::vector<std::string> AddonIds(const std::string &Id);
+  ///< The possible ids of an addon: VDR*ELEC's GitHub workflow removes
+  ///< "service." from the names of the release files, so <Id> may also be
+  ///< service.<Id>.
+std::string InstalledAddonId(const std::string &Id);
+  ///< The id of the installed addon (Id or service.<Id>), Id if none is.
 bool AddonWanted(const std::string &Id);
   ///< Installed addons, and the CEF runtime if cefbrowser is installed (since
   ///< VDR*ELEC split it off, cefbrowser needs it as a separate addon).
@@ -77,6 +84,9 @@ bool IsDriverAddon(const std::string &Id);
   ///< installed before rebooting into the new version.
 bool CheckArchive(const std::string &File, const std::string &Id, std::string &Error);
   ///< All entries of the archive must be inside the folder Id.
+bool CheckAddonArchive(const std::string &File, const std::string &Id, std::string &RealId, std::string &Error);
+  ///< CheckArchive() with the possible ids of the addon (AddonIds()), RealId
+  ///< returns the one of the archive.
 bool InstallAddon(const std::string &File, const std::string &Id, std::string &Error);
   ///< cefbrowser and its CEF runtime are installed with install.sh (-c, -R),
   ///< which also links cefbrowser to its runtime and updates its service.

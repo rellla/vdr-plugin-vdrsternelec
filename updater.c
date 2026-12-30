@@ -763,11 +763,11 @@ void cUpdater::DoAddonInstall(const cReleaseInfo &Release, const std::string &Id
   bool ok = true;
   for (size_t i = 0; ok && i < todo.size(); i++) {
       const cAddonInfo &a = *todo[i];
-      std::string file;
-      ok = FetchAddon(Release, a, dir, file, err);
+      std::string file, id;
+      ok = FetchAddon(Release, a, dir, file, id, err);
       if (ok) {
          SetState(usPreparing, a.name);
-         ok = InstallAddon(file, a.id, err);
+         ok = InstallAddon(file, id, err);
          unlink(file.c_str());
          }
       if (ok)
@@ -904,7 +904,7 @@ bool cUpdater::PrepareReboot(void)
   return true;
 }
 
-bool cUpdater::FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, const std::string &Dir, std::string &File, std::string &Error)
+bool cUpdater::FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, const std::string &Dir, std::string &File, std::string &Id, std::string &Error)
 {
   if (!MakeDirs(Dir.c_str(), true)) {
      Error = Dir + ": " + strerror(errno);
@@ -934,7 +934,7 @@ bool cUpdater::FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, 
   bool ok = Fetch(r, src, File, Error);
   delete src;
   unlink((File + ".sha256").c_str()); // verified, not needed any more
-  if (ok && !CheckArchive(File, Addon.id, Error))
+  if (ok && !CheckAddonArchive(File, Addon.id, Id, Error))
      ok = false;
   if (!ok)
      unlink(File.c_str());
@@ -955,13 +955,13 @@ void cUpdater::DownloadAddons(const cReleaseInfo &Release)
          dsyslog_plg("addon %s is not installed, skipped", a.id.c_str());
          continue;
          }
-      std::string file, err;
-      if (!FetchAddon(Release, a, staging, file, err)) {
+      std::string file, id, err;
+      if (!FetchAddon(Release, a, staging, file, id, err)) {
          esyslog_plg("addon %s not downloaded: %s", a.id.c_str(), err.c_str());
          continue;
          }
       isyslog_plg("addon %s %s downloaded", a.id.c_str(), a.version.c_str());
-      list += (list.empty() ? "" : ",") + a.id + ":" + a.name;
+      list += (list.empty() ? "" : ",") + id + ":" + a.name;
       if (IsDriverAddon(a.id))
          drivers = true;
       }

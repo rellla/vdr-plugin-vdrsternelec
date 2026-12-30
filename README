@@ -324,6 +324,9 @@ no addons):
   - channellogos        -> /storage
   - other addons        -> /storage/.kodi/addons
 
+The GitHub releases of VDR*ELEC remove "service." from the file names (e.g.
+"locale" for service.locale), the real id is taken from the archive.
+
 "Addons..." in the update menu (and SVDRP ADDONS) lists the addons of the
 installed version, found by the last check, and installs or updates one on
 request. If the release of the installed version isn't available any more,

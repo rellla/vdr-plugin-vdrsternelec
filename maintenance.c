@@ -483,10 +483,32 @@ std::string AddonTargetDir(const std::string &Id)
   return Root("/storage/.kodi/addons");
 }
 
+std::vector<std::string> AddonIds(const std::string &Id)
+{
+  std::vector<std::string> ids;
+  ids.push_back(Id);
+  // only Kodi addons, not the ones of install.sh
+  if (Id.compare(0, 8, "service.") != 0 && AddonTargetDir(Id) == Root("/storage/.kodi/addons"))
+     ids.push_back("service." + Id);
+  return ids;
+}
+
+std::string InstalledAddonId(const std::string &Id)
+{
+  std::vector<std::string> ids = AddonIds(Id);
+  for (size_t i = 0; i < ids.size(); i++) {
+      struct stat st;
+      if (stat((AddonTargetDir(ids[i]) + "/" + ids[i]).c_str(), &st) == 0 && S_ISDIR(st.st_mode))
+         return ids[i];
+      }
+  return Id;
+}
+
 bool AddonInstalled(const std::string &Id)
 {
+  std::string id = InstalledAddonId(Id);
   struct stat st;
-  return stat((AddonTargetDir(Id) + "/" + Id).c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+  return stat((AddonTargetDir(id) + "/" + id).c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
 
 bool AddonWanted(const std::string &Id)
@@ -603,6 +625,21 @@ bool CheckArchive(const std::string &File, const std::string &Id, std::string &E
          }
       }
   return true;
+}
+
+bool CheckAddonArchive(const std::string &File, const std::string &Id, std::string &RealId, std::string &Error)
+{
+  std::vector<std::string> ids = AddonIds(Id);
+  std::string err;
+  for (size_t i = 0; i < ids.size(); i++) {
+      if (CheckArchive(File, ids[i], err)) {
+         RealId = ids[i];
+         return true;
+         }
+      if (i == 0)
+         Error = err; // the error for the id of the file name
+      }
+  return false;
 }
 
 static bool ServiceActive(const std::string &Service)
