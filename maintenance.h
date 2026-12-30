@@ -91,6 +91,15 @@ bool InstallAddon(const std::string &File, const std::string &Id, std::string &E
   ///< cefbrowser and its CEF runtime are installed with install.sh (-c, -R),
   ///< which also links cefbrowser to its runtime and updates its service.
   ///< A Kodi addon replaces the installed version as a whole.
+bool KodiAddonWithScript(const std::string &Id);
+  ///< A new Kodi addon is installed with install.sh -a, if it can do that: new
+  ///< addons are disabled in Kodi, install.sh starts Kodi to enable them and
+  ///< stops VDR meanwhile.
+bool InstallKodiAddonDetached(const std::string &File, const std::string &Id, const std::string &WorkDir, std::string &Error);
+  ///< Runs install.sh -a File outside of VDR's service and returns at once.
+  ///< File is moved to WorkDir.
+bool KodiAddonResult(const std::string &WorkDir, std::string &Id, bool &Ok, std::string &Log);
+  ///< Returns the result of InstallKodiAddonDetached() once, after it finished.
 
 // --- System functions (install.sh) ---------------------------------------------------
 

@@ -803,3 +803,15 @@ msgstr "nur für die installierte Version"
 
 msgid "Download limit (KB/s)"
 msgstr "Download-Limit (KB/s)"
+
+msgid "%s: Kodi is started to enable it"
+msgstr "%s: Kodi wird zum Aktivieren gestartet"
+
+msgid "%s installed and enabled in Kodi"
+msgstr "%s installiert und in Kodi aktiviert"
+
+msgid "%s: install.sh -a failed, see log"
+msgstr "%s: install.sh -a fehlgeschlagen, siehe Log"
+
+msgid "Install %s %s? VDR is stopped while Kodi enables it."
+msgstr "%s %s installieren? VDR wird beendet, solange Kodi es aktiviert."

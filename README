@@ -333,8 +333,14 @@ request. If the release of the installed version isn't available any more,
 the addons of the newest release of the same major version are offered;
 driver addons are only installed from the installed version, they have to
 match the kernel. cefbrowser is installed together with the runtime of the
-same release, an installed runtime may be too old for it. Kodi addons may
-have to be enabled in Kodi.
+same release, an installed runtime may be too old for it.
+
+New Kodi addons are disabled in Kodi. If install.sh can install Kodi addons
+(-a), a new one is installed with it: install.sh stops VDR, starts Kodi to
+enable the addon and switches back to VDR. The result is shown when VDR runs
+again (log in /storage/.cache/vdrsternelec/kodi-addon/install.log). With an
+older install.sh it is extracted by the plugin and has to be enabled in Kodi.
+Updates of installed addons don't need Kodi, they stay enabled.
 
 Archives are checked before installing (all files below the addon's
 directory, no ".." in paths). A Kodi addon replaces the installed version as

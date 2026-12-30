@@ -754,7 +754,8 @@ eOSState cMenuAddons::Install(void)
          a = &release.addons[i];
   if (!a)
      return osContinue;
-  if (!Interface->Confirm(cString::sprintf(AddonInstalled(a->id) ? tr("Update %s to %s?") : tr("Install %s %s?"), a->id.c_str(), a->version.c_str())))
+  const char *question = AddonInstalled(a->id) ? tr("Update %s to %s?") : KodiAddonWithScript(a->id) ? tr("Install %s %s? VDR is stopped while Kodi enables it.") : tr("Install %s %s?");
+  if (!Interface->Confirm(cString::sprintf(question, a->id.c_str(), a->version.c_str())))
      return osContinue;
   std::string err;
   if (!Updater.RequestAddonInstall(release, a->id, err))
