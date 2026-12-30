@@ -624,6 +624,37 @@ static void ServiceControl(const std::string &Action, const std::string &Service
   RunCommand(argv);
 }
 
+static bool Exists(const std::string &Path);
+
+static bool InstallScriptHas(const char *Text)
+{
+  // newer versions of install.sh do more themselves
+  FILE *f = fopen(PluginConfig.InstallScript, "r");
+  if (!f)
+     return false;
+  std::string s;
+  char buf[65536];
+  size_t n;
+  while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
+        s.append(buf, n);
+  fclose(f);
+  return s.find(Text) != std::string::npos;
+}
+
+static bool CefRuntimeReady(void)
+{
+  // as check_cefruntime of install.sh: cefbrowser without cef-version includes its runtime
+  std::string version;
+  FILE *f = fopen(Root("/storage/browser/addon.cefbrowser/etc/cef-version").c_str(), "r");
+  if (!f)
+     return true;
+  char buf[256];
+  if (fgets(buf, sizeof(buf), f))
+     version = Trim(buf);
+  fclose(f);
+  return !version.empty() && Exists("/storage/browser/addon.cefruntime/" + version + "/lib/libcef.so");
+}
+
 static bool InstallWithScript(const std::string &File, const std::string &Id, std::string &Error)
 {
   // install.sh -c/-R take the addon from /storage/.update (and move it away)
@@ -634,7 +665,8 @@ static bool InstallWithScript(const std::string &File, const std::string &Id, st
      Error = "cp: " + Trim(out);
      return false;
      }
-  bool restart = ServiceActive("cefbrowser.service");
+  // newer install.sh stop cefbrowser themselves and start it only with its runtime
+  bool restart = !InstallScriptHas("stop_cefbrowser") && ServiceActive("cefbrowser.service");
   if (restart)
      ServiceControl("stop", "cefbrowser.service");
   std::vector<std::string> argv = { PluginConfig.InstallScript, runtime ? "-R" : "-c" };
@@ -647,7 +679,8 @@ static bool InstallWithScript(const std::string &File, const std::string &Id, st
            isyslog_plg("install.sh: %s", line.c_str());
   unlink(dest.c_str()); // left over if install.sh failed early
   sync();
-  if (restart)
+  // without its runtime it would be started again and again
+  if (restart && CefRuntimeReady())
      ServiceControl("start", "cefbrowser.service");
   // install.sh doesn't always set an exit code, it reports problems in its output
   if (rc != 0 || out.find("missing") != std::string::npos || out.find("exiting") != std::string::npos) {
