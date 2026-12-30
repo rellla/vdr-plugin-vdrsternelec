@@ -749,10 +749,11 @@ void cUpdater::DoAddonInstall(const cReleaseInfo &Release, const std::string &Id
 {
   eState old = State();
   std::string msg = Message();
-  // cefbrowser needs its runtime (a separate addon since VDR*ELEC split it off)
+  // cefbrowser needs the runtime of the same release (a separate addon since
+  // VDR*ELEC split it off), an installed one may be too old
   std::vector<const cAddonInfo *> todo;
   for (size_t i = 0; i < Release.addons.size(); i++)
-      if (Release.addons[i].id == "addon.cefruntime" && Id == "addon.cefbrowser" && !AddonInstalled("addon.cefruntime"))
+      if (Release.addons[i].id == "addon.cefruntime" && Id == "addon.cefbrowser")
          todo.push_back(&Release.addons[i]);
   for (size_t i = 0; i < Release.addons.size(); i++)
       if (Release.addons[i].id == Id)
