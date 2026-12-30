@@ -90,6 +90,7 @@ bool CheckAddonArchive(const std::string &File, const std::string &Id, std::stri
 bool InstallAddon(const std::string &File, const std::string &Id, std::string &Error);
   ///< cefbrowser and its CEF runtime are installed with install.sh (-c, -R),
   ///< which also links cefbrowser to its runtime and updates its service.
+  ///< A Kodi addon replaces the installed version as a whole.
 
 // --- System functions (install.sh) ---------------------------------------------------
 

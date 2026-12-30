@@ -337,7 +337,8 @@ same release, an installed runtime may be too old for it. Kodi addons may
 have to be enabled in Kodi.
 
 Archives are checked before installing (all files below the addon's
-directory, no ".." in paths). Driver addons (driver.*) are installed right
+directory, no ".." in paths). A Kodi addon replaces the installed version as
+a whole, like Kodi does it, so no files of the old version are left. Driver addons (driver.*) are installed right
 before the reboot, all others after the reboot if the update was installed.
 Addons that are not installed are never installed by the plugin, except the
 CEF runtime: cefbrowser needs it since it is a separate addon, so it is

@@ -727,6 +727,51 @@ static bool InstallWithScript(const std::string &File, const std::string &Id, st
   return true;
 }
 
+static void RemoveTree(const std::string &Path)
+{
+  std::vector<std::string> argv;
+  argv.push_back("rm");
+  argv.push_back("-rf");
+  argv.push_back(Path);
+  RunCommand(argv);
+}
+
+static bool IsDir(const std::string &Path)
+{
+  struct stat st;
+  return stat(Path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+static bool ReplaceKodiAddon(const std::string &Dir, const std::string &Target, const std::string &Id, std::string &Error)
+{
+  std::string src = Dir + "/" + Id;
+  std::string dest = Target + "/" + Id;
+  std::string old = Target + "/.vdrsternelec-" + Id + ".old";
+  // Kodi does the same, if it installs an addon
+  if (IsDir(src + "/bin")) {
+     std::vector<std::string> argv;
+     argv.push_back("chmod");
+     argv.push_back("-R");
+     argv.push_back("a+x");
+     argv.push_back(src + "/bin");
+     RunCommand(argv);
+     }
+  RemoveTree(old);
+  bool installed = IsDir(dest);
+  if (installed && rename(dest.c_str(), old.c_str()) != 0) {
+     Error = dest + ": " + strerror(errno);
+     return false;
+     }
+  if (rename(src.c_str(), dest.c_str()) != 0) {
+     Error = dest + ": " + strerror(errno);
+     if (installed)
+        rename(old.c_str(), dest.c_str());
+     return false;
+     }
+  RemoveTree(old);
+  return true;
+}
+
 bool InstallAddon(const std::string &File, const std::string &Id, std::string &Error)
 {
   if (!CheckArchive(File, Id, Error))
@@ -744,13 +789,25 @@ bool InstallAddon(const std::string &File, const std::string &Id, std::string &E
      ServiceControl("stop", "cefbrowser.service");
      restart = true;
      }
+  // a Kodi addon replaces the old one as a whole, as Kodi does, so no files of
+  // the old version are left; extracted next to it, to be on the same file system
+  bool kodi = target == Root("/storage/.kodi/addons");
+  std::string dest = target;
+  if (kodi) {
+     dest = target + "/.vdrsternelec-" + Id + ".new";
+     RemoveTree(dest);
+     if (!MakeDirs(dest.c_str(), true)) {
+        Error = dest + ": " + strerror(errno);
+        return false;
+        }
+     }
   std::vector<std::string> argv;
   if (IsTarGz(File)) {
      argv.push_back("tar");
      argv.push_back("-xzf");
      argv.push_back(File);
      argv.push_back("-C");
-     argv.push_back(target);
+     argv.push_back(dest);
      }
   else {
      argv.push_back("unzip");
@@ -758,13 +815,17 @@ bool InstallAddon(const std::string &File, const std::string &Id, std::string &E
      argv.push_back("-q");
      argv.push_back(File);
      argv.push_back("-d");
-     argv.push_back(target);
+     argv.push_back(dest);
      }
   isyslog_plg("installing addon %s from %s into %s", Id.c_str(), File.c_str(), target.c_str());
   std::string out;
   bool ok = RunCommand(argv, &out) == 0;
   if (!ok)
      Error = argv[0] + ": " + Trim(out);
+  if (ok && kodi)
+     ok = ReplaceKodiAddon(dest, target, Id, Error);
+  if (kodi)
+     RemoveTree(dest);
   sync();
   if (restart)
      ServiceControl("start", "cefbrowser.service");
