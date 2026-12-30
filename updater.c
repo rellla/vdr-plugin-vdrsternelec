@@ -1274,6 +1274,14 @@ void cUpdater::FetchServer(const cServerEntry &Server, cServerResult &Result)
          std::string url = JsonUrl(Server.url);
          if (HttpGet(url, data, err))
             ok = ParseReleasesJson(data, url, arch, Server.channel, board, Result.releases, err);
+         if (ok) {
+            // releases.json has no addons, take them from the directory listing
+            std::string dir = UrlDirectory(url), html, lerr;
+            if (HttpGet(dir, html, lerr))
+               AttachAddons(Result.releases, 0, IndexAddons(html, dir, arch));
+            else
+               dsyslog_plg("no addons from %s: %s", RedactUrl(dir).c_str(), lerr.c_str());
+            }
          }
          break;
     case stGithub: {

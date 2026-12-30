@@ -291,6 +291,22 @@ static void TestIndex(void)
      CHECK(r[1].sha256Url.empty());
      CHECK_EQ(r[2].url, "http://host:8080/abs/LibreELEC-RPi4.aarch64-12.9.9.img.gz");
      }
+  // addons of a json server are taken from the directory listing
+  const char *addons =
+    "<a href=\"LibreELEC-H6.aarch64-13.0-nightly-20261230-abc1234.tar\">t</a>\n"
+    "<a href=\"LE-H6.aarch64-addon.cefbrowser-12.80.7.2.zip\">a</a>\n"
+    "<a href=\"LE-H6.aarch64-addon.cefbrowser-12.80.7.2.zip.sha256\">s</a>\n"
+    "<a href=\"LE-H6.aarch64-channellogos-12.80.7.1.tar.gz\">l</a>\n"
+    "<a href=\"LE-H5.aarch64-locale-12.80.7.1.zip\">other arch</a>\n";
+  std::vector<cAddonInfo> ad = IndexAddons(addons, "https://h/r/", "H6.aarch64");
+  CHECK(ad.size() == 2);
+  if (ad.size() == 2) {
+     CHECK_EQ(ad[0].id, "addon.cefbrowser");
+     CHECK_EQ(ad[0].url, "https://h/r/LE-H6.aarch64-addon.cefbrowser-12.80.7.2.zip");
+     CHECK_EQ(ad[0].sha256Url, "https://h/r/LE-H6.aarch64-addon.cefbrowser-12.80.7.2.zip.sha256");
+     CHECK_EQ(ad[1].id, "channellogos");
+     CHECK(ad[1].sha256Url.empty());
+     }
 }
 
 static void TestLocalDirectory(void)

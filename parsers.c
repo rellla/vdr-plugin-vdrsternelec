@@ -733,13 +733,18 @@ static std::string UrlDecode(const std::string &s)
   return r;
 }
 
-bool ParseIndexHtml(const std::string &Html, const std::string &BaseUrl, const std::string &Arch, const std::string &Filter, const std::string &Channel, std::vector<cReleaseInfo> &Releases)
+// Base URL of an HTTP directory listing.
+static std::string IndexBase(const std::string &BaseUrl)
 {
   std::string base = BaseUrl;
   if (!base.empty() && base[base.size() - 1] != '/' && !EndsWith(base, ".html") && !EndsWith(base, ".htm"))
      base += "/";
-  std::vector<std::string> hrefs;
-  std::set<std::string> names;
+  return base;
+}
+
+// The links of an HTTP directory listing and the file names they point to.
+static void IndexHrefs(const std::string &Html, std::vector<std::string> &Hrefs, std::set<std::string> &Names)
+{
   size_t pos = 0;
   while ((pos = Html.find("href", pos)) != std::string::npos) {
         pos += 4;
@@ -772,9 +777,51 @@ bool ParseIndexHtml(const std::string &Html, const std::string &BaseUrl, const s
            href = href.substr(0, q2);
         if (href.empty())
            continue;
-        hrefs.push_back(href);
-        names.insert(UrlDecode(LastPathComponent(href)));
+        Hrefs.push_back(href);
+        Names.insert(UrlDecode(LastPathComponent(href)));
         }
+}
+
+// The addon of the architecture Arch at link Href of a directory listing.
+static bool IndexAddon(const std::string &Href, const std::string &Base, const std::set<std::string> &Names, const std::string &List, const std::string &Arch, cAddonInfo &Addon)
+{
+  std::string name = UrlDecode(LastPathComponent(Href));
+  if (IsUpdateFile(name) || !ParseAddonName(name, Arch, Addon.id, Addon.version))
+     return false;
+  Addon.name = name;
+  Addon.url = ResolveUrl(Base, Href);
+  if (Names.count(name + ".sha256"))
+     Addon.sha256Url = Addon.url + ".sha256";
+  else if (!List.empty())
+     Addon.sha256Url = ResolveUrl(Base, List);
+  return true;
+}
+
+std::vector<cAddonInfo> IndexAddons(const std::string &Html, const std::string &BaseUrl, const std::string &Arch)
+{
+  std::string base = IndexBase(BaseUrl);
+  std::vector<std::string> hrefs;
+  std::set<std::string> names;
+  IndexHrefs(Html, hrefs, names);
+  std::string list = ChecksumList(names);
+  std::set<std::string> seen;
+  std::vector<cAddonInfo> addons;
+  for (size_t i = 0; i < hrefs.size(); i++) {
+      cAddonInfo ad;
+      if (IndexAddon(hrefs[i], base, names, list, Arch, ad) && !seen.count(ad.name)) {
+         seen.insert(ad.name);
+         addons.push_back(ad);
+         }
+      }
+  return addons;
+}
+
+bool ParseIndexHtml(const std::string &Html, const std::string &BaseUrl, const std::string &Arch, const std::string &Filter, const std::string &Channel, std::vector<cReleaseInfo> &Releases)
+{
+  std::string base = IndexBase(BaseUrl);
+  std::vector<std::string> hrefs;
+  std::set<std::string> names;
+  IndexHrefs(Html, hrefs, names);
   std::string list = ChecksumList(names);
   std::set<std::string> seen;
   size_t first = Releases.size();
@@ -782,14 +829,8 @@ bool ParseIndexHtml(const std::string &Html, const std::string &BaseUrl, const s
   for (size_t i = 0; i < hrefs.size(); i++) {
       std::string name = UrlDecode(LastPathComponent(hrefs[i]));
       cAddonInfo ad;
-      if (!IsUpdateFile(name) && !seen.count(name) && ParseAddonName(name, Arch, ad.id, ad.version)) {
+      if (!seen.count(name) && IndexAddon(hrefs[i], base, names, list, Arch, ad)) {
          seen.insert(name);
-         ad.name = name;
-         ad.url = ResolveUrl(base, hrefs[i]);
-         if (names.count(name + ".sha256"))
-            ad.sha256Url = ad.url + ".sha256";
-         else if (!list.empty())
-            ad.sha256Url = ResolveUrl(base, list);
          addons.push_back(ad);
          continue;
          }

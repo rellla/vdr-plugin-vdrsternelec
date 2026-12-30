@@ -90,6 +90,9 @@ bool ParseGithubReleases(const std::string &Json, const std::string &Arch, const
 
 bool ParseIndexHtml(const std::string &Html, const std::string &BaseUrl, const std::string &Arch, const std::string &Filter, const std::string &Channel, std::vector<cReleaseInfo> &Releases);
   ///< Parses a plain HTTP directory listing (any HTML containing links).
+std::vector<cAddonInfo> IndexAddons(const std::string &Html, const std::string &BaseUrl, const std::string &Arch);
+  ///< The addons of the architecture Arch in the HTTP directory listing Html
+  ///< of BaseUrl, for AttachAddons().
 
 struct cLocalFile {
   std::string name;

@@ -316,8 +316,10 @@ If "Update installed addons" is enabled, the addons of the selected release that
 already installed are downloaded together with the update (only those
 matching the release's major version). They come from the same source as the
 update: the assets of the GitHub release, or the files in the directory,
-share or HTTP directory listing (also if there is a releases.json, which has
-no addons):
+share or HTTP directory listing. releases.json has no addons, so for a "json"
+server and a directory or share with a releases.json they are taken from the
+directory listing (on a web server it must be enabled, e.g. "Options +Indexes"
+for Apache):
 
   - addon.cefbrowser    -> /storage/browser (with install.sh -c)
   - addon.cefruntime    -> /storage/browser (with install.sh -R)
