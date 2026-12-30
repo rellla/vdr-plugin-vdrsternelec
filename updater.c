@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <dirent.h>
 #include <map>
+#include <sstream>
 #include <errno.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -761,12 +762,22 @@ void cUpdater::DoAddonInstall(const cReleaseInfo &Release, const std::string &Id
   std::string dir = std::string(PluginConfig.WorkDir) + "/addon-install";
   std::string err;
   bool ok = true;
+  bool detached = false;
   for (size_t i = 0; ok && i < todo.size(); i++) {
       const cAddonInfo &a = *todo[i];
       std::string file, id;
       ok = FetchAddon(Release, a, dir, file, id, err);
       if (ok) {
          SetState(usPreparing, a.name);
+         if (KodiAddonWithScript(id)) {
+            ok = detached = InstallKodiAddonDetached(file, id, PluginConfig.WorkDir, err);
+            unlink(file.c_str());
+            if (ok)
+               isyslog_plg("addon %s %s is installed by install.sh", a.id.c_str(), a.version.c_str());
+            else
+               esyslog_plg("addon %s not installed: %s", a.id.c_str(), err.c_str());
+            continue;
+            }
          ok = InstallAddon(file, id, err);
          unlink(file.c_str());
          }
@@ -781,12 +792,33 @@ void cUpdater::DoAddonInstall(const cReleaseInfo &Release, const std::string &Id
      return;
      }
   SetState(old, msg);
-  if (IsDriverAddon(Id))
+  if (detached)
+     Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s: Kodi is started to enable it"), Id.c_str()));
+  else if (IsDriverAddon(Id))
      Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed - reboot to load the driver"), Id.c_str()));
   else if (AddonTargetDir(Id) == SystemPath("/storage/.kodi/addons"))
      Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed - check in Kodi that it is enabled"), Id.c_str()));
   else
      Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed"), Id.c_str()));
+}
+
+void cUpdater::CheckKodiAddon(void)
+{
+  std::string id, log;
+  bool ok;
+  if (!KodiAddonResult(PluginConfig.WorkDir, id, ok, log))
+     return;
+  std::istringstream lines(log);
+  std::string l;
+  while (std::getline(lines, l))
+        if (!l.empty())
+           isyslog_plg("install.sh: %s", l.c_str());
+  if (ok)
+     Skins.QueueMessage(mtInfo, *cString::sprintf(tr("%s installed and enabled in Kodi"), id.c_str()));
+  else {
+     esyslog_plg("Kodi addon %s: install.sh -a failed", id.c_str());
+     Skins.QueueMessage(mtError, *cString::sprintf(tr("%s: install.sh -a failed, see log"), id.c_str()));
+     }
 }
 
 void cUpdater::CheckSamples(void)
@@ -1654,6 +1686,7 @@ void cUpdater::Action(void)
         }
         if (!message.empty())
            Skins.QueueMessage(mtInfo, message.c_str());
+        CheckKodiAddon();
         if (startupDone) {
            // vdrsternupgrade.sh extracts the samples before VDR starts
            startupDone = false;

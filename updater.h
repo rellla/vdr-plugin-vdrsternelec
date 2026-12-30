@@ -76,6 +76,8 @@ private:
   ///< Id returns the id of the addon in the archive (see AddonIds()).
   void DoAddonInstall(const cReleaseInfo &Release, const std::string &Id);
   void CheckSamples(void);
+  void CheckKodiAddon(void);
+  ///< Reports the result of a Kodi addon installed with install.sh -a.
   bool Fetch(const cReleaseInfo &Release, class cFileSource *Source, const std::string &FileName, std::string &Error);
   void InstallStagedAddons(bool Drivers);
   bool PrepareReboot(void);
