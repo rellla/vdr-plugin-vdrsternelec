@@ -1,6 +1,20 @@
 VDR Plugin 'vdrsternelec' Revision History
 -------------------------------------------
 
+2026-12-30: Version 0.7.2
+
+- cefbrowser is stopped and started by install.sh (-c, -R) if it can do
+  that, and is only started again with its CEF runtime. Before, it was
+  started without its runtime and restarted again and again.
+- cefbrowser is installed on request with the runtime of its release, an
+  installed runtime may be too old.
+- Addons whose release file lacks "service." (the GitHub releases remove it,
+  e.g. "locale" for service.locale) are found and installed.
+- Kodi addons replace the installed version as a whole, no old files are
+  left; the files in bin are made executable.
+- New Kodi addons are installed with install.sh -a, if it can do that: it
+  stops VDR, starts Kodi to enable the addon and switches back to VDR.
+
 2026-12-29: Version 0.7.1
 
 - New option "Download limit (KB/s)" for all downloads and copies, e.g. to
