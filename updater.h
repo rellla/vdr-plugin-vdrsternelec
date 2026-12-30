@@ -136,7 +136,7 @@ public:
   ///< newest release of the same major version (SameVersion false).
   bool RequestAddonInstall(const cReleaseInfo &Release, const std::string &Id, std::string &Error);
   ///< Downloads and installs the addon Id of Release in the updater thread
-  ///< (cefbrowser together with its runtime, if that isn't installed).
+  ///< (cefbrowser together with the runtime of the release).
   std::vector<cReleaseInfo> RollbackImages(void);
   ///< Update files kept for rollback.
   bool MajorAllowed(const cReleaseInfo &Release);
