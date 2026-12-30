@@ -72,7 +72,8 @@ private:
   void LoadState(void);
   void SaveState(const cReleaseInfo &Release);
   void DownloadAddons(const cReleaseInfo &Release);
-  bool FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, const std::string &Dir, std::string &File, std::string &Error);
+  bool FetchAddon(const cReleaseInfo &Release, const cAddonInfo &Addon, const std::string &Dir, std::string &File, std::string &Id, std::string &Error);
+  ///< Id returns the id of the addon in the archive (see AddonIds()).
   void DoAddonInstall(const cReleaseInfo &Release, const std::string &Id);
   void CheckSamples(void);
   bool Fetch(const cReleaseInfo &Release, class cFileSource *Source, const std::string &FileName, std::string &Error);
